@@ -389,6 +389,7 @@ public:
     void UpdateBloomerang();
     void BloomerangFire();
     int CalcRenderOrder();
+    int koychuvalenkoElisey();
 };
 
 inline float PlantDrawHeightOffset(Board *theBoard, Plant *thePlant, SeedType theSeedType, int theCol, int theRow) {
