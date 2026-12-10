@@ -386,10 +386,10 @@ public:
     int GetBonkChoyUppercutDamage(Zombie *theZombie, GridItem *theGridItem, bool theFightRight);
     void UpdateSweetPotato();
     void UpdateEndurian();
+    void UpdatePhonographer();
     void UpdateBloomerang();
     void BloomerangFire();
     int CalcRenderOrder();
-    int koychuvalenkoElisey();
 };
 
 inline float PlantDrawHeightOffset(Board *theBoard, Plant *thePlant, SeedType theSeedType, int theCol, int theRow) {
