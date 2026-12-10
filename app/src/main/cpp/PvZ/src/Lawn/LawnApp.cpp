@@ -1397,6 +1397,9 @@ int LawnApp::GetSeedsAvailable(bool theIsZombieChooser) {
 }
 
 bool LawnApp::HasSeedType(SeedType theSeedType, bool theIsZombie) {
+    if (theSeedType == SeedType::SEED_PHONOGRAPHER) {
+        return true; // 测试：留声机始终视为已解锁
+    }
     if (IsCoopMode() && theSeedType < NUM_SEEDS_IN_CHOOSER) {
         return true;
     }
@@ -1461,7 +1464,7 @@ bool LawnApp::IsNight() {
     if (IsIceDemo() || mPlayerInfo == nullptr)
         return false;
 
-    return (mPlayerInfo->mLevel >= 11 && mPlayerInfo->mLevel <= 20) || (mPlayerInfo->mLevel >= 31 && mPlayerInfo->mLevel <= 40) || mPlayerInfo->mLevel == 50;
+    return (mPlayerInfo->mLevel >= 11 && mPlayerInfo->mLevel <= 20) || (mPlayerInfo->mLevel >= 31 && mPlayerInfo->mLevel <= 40);
 }
 
 int LawnApp::TrophiesNeedForGoldSunflower() {
