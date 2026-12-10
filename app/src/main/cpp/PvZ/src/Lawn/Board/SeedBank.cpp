@@ -292,6 +292,14 @@ void SeedBank::AddSeed(SeedType theSeedType, bool thePlaceOnLeft) {
         return;
     }
 
+    // 测试用：冒险模式 5-10 的传送带上，每第 4 张卡换成留声机
+    if (mApp != nullptr && mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
+        static int sConveyorCount = 0;
+        if (++sConveyorCount % 4 == 0) {
+            theSeedType = SeedType::SEED_PHONOGRAPHER;
+        }
+    }
+
     AddSeed_Origin(theSeedType, thePlaceOnLeft);
     if (IsRemoteServer()) {
         U8U8U16_Event event = {{EventType::EVENT_SERVER_BOARD_SEEDBANK_ADDSEED}, uint8_t(this == mBoard->mSeedBank[1]), uint8_t(theSeedType), uint16_t(mSeedPackets[aSeedIndex].mOffsetY)};
