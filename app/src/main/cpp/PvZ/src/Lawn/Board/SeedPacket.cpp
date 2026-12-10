@@ -487,6 +487,7 @@ void DrawSeedPacket(Sexy::Graphics *g,
             theDrawScale = 0.4f;
             break;
         case SeedType::SEED_LIGHTNING_REED:
+        case SeedType::SEED_PHONOGRAPHER:
             offsetY = 12.0f;
             offsetX = 8.0f;
             theDrawScale = 0.45f;

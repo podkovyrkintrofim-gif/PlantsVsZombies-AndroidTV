@@ -39,6 +39,10 @@
 using namespace Sexy;
 
 void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion) {
+    // 冒险模式 5-10 通关：把奖杯换成留声机的种子包
+    if (theCoinType == CoinType::COIN_TROPHY && gLawnApp != nullptr && gLawnApp->IsAdventureMode() && gLawnApp->mPlayerInfo != nullptr && gLawnApp->mPlayerInfo->mLevel == 50) {
+        theCoinType = CoinType::COIN_FINAL_SEED_PACKET;
+    }
     old_Coin_CoinInitialize(this, theX, theY, theCoinType, theCoinMotion);
 
     if (mType == CoinType::COIN_SMALL_VS_ZOMBIE_BRAIN) {
@@ -669,7 +673,10 @@ void Coin::Draw(Graphics *g) {
     } else if (IsSun() || mType == CoinType::COIN_COOP_DOUBLE_SUN || IsDeath()) {
         return;
     } else if (mType == CoinType::COIN_FINAL_SEED_PACKET) {
-        const SeedType aSeedType = GetFinalSeedPacketType();
+        SeedType aSeedType = GetFinalSeedPacketType();
+        if (mApp->IsAdventureMode() && mApp->mPlayerInfo->mLevel == 50) {
+            aSeedType = SeedType::SEED_PHONOGRAPHER;
+        }
         g->SetScale(mScale, mScale, 0.0f, 0.0f);
         DrawSeedPacket(g, 0.5f * (mWidth - mScale * mWidth) + mPosX, 0.5f * (mHeight - mScale * mHeight) + mPosY, aSeedType, SeedType::SEED_NONE, 0.0f, 255, true, false, false, true);
         g->SetScale(1.0f, 1.0f, 0.0f, 0.0f);

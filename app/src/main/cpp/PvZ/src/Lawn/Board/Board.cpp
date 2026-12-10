@@ -1867,6 +1867,18 @@ void Board::PickBackground() {
         }
         InitCoverLayer();
         SetGrids();
+    } else if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
+        // 冒险模式 5-10：用白天屋顶代替夜晚屋顶
+        mBackground = BackgroundType::BACKGROUND_5_ROOF;
+        LoadBackgroundImages();
+        mPlantRow[0] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[1] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[2] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[3] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[4] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[5] = PlantRowType::PLANTROW_DIRT;
+        InitCoverLayer();
+        SetGrids();
     } else if (mApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
         mBackground = gVSBackground;
         LoadBackgroundImages();
