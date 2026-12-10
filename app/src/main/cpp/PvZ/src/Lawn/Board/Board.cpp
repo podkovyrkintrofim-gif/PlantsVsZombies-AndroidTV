@@ -944,7 +944,7 @@ void Board::DrawFadeOut(Sexy::Graphics *g) {
     }
 
     int theAlpha = TodAnimateCurve(200, 0, mBoardFadeOutCounter, 0, 255, TodCurves::CURVE_LINEAR);
-    if (mLevel == 9 || mLevel == 19 || mLevel == 29 || mLevel == 39 || mLevel == 49) {
+    if (mLevel == 9 || mLevel == 19 || mLevel == 29 || mLevel == 39 || mLevel == 49 || mLevel == 59) {
         Color theColor = {0, 0, 0, theAlpha};
         g->SetColor(theColor);
     } else {
@@ -1867,8 +1867,20 @@ void Board::PickBackground() {
         }
         InitCoverLayer();
         SetGrids();
+    } else if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel >= 51 && mApp->mPlayerInfo->mLevel <= 60) {
+        // 世界 6（6-1 至 6-10）：夜间屋顶；6-10 使用最终 Boss 关卡逻辑。
+        mBackground = BackgroundType::BACKGROUND_6_BOSS;
+        LoadBackgroundImages();
+        mPlantRow[0] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[1] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[2] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[3] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[4] = PlantRowType::PLANTROW_NORMAL;
+        mPlantRow[5] = PlantRowType::PLANTROW_DIRT;
+        InitCoverLayer();
+        SetGrids();
     } else if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
-        // 冒险模式 5-10：用白天屋顶代替夜晚屋顶
+        // 冒险模式 5-10：保留原来的白天屋顶场地。
         mBackground = BackgroundType::BACKGROUND_5_ROOF;
         LoadBackgroundImages();
         mPlantRow[0] = PlantRowType::PLANTROW_NORMAL;
@@ -7262,7 +7274,7 @@ void Board::FadeOutLevel() {
             GrantAchievement(AchievementType::ACHIEVEMENT_CLOSESHAVE, true);
         }
     }
-    if (mLevel == 50) {
+    if (mLevel == 60) {
         GrantAchievement(AchievementType::ACHIEVEMENT_HOME_SECURITY, true);
     }
 

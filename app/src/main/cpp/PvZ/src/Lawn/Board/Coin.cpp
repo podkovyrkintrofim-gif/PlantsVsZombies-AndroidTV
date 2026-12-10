@@ -40,8 +40,15 @@ using namespace Sexy;
 
 void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion) {
     // 冒险模式 5-10 通关：把奖杯换成留声机的种子包
-    if ((theCoinType == CoinType::COIN_TROPHY || theCoinType == CoinType::COIN_AWARD_SILVER_SUNFLOWER || theCoinType == CoinType::COIN_AWARD_GOLD_SUNFLOWER) && gLawnApp != nullptr && gLawnApp->IsAdventureMode() && gLawnApp->mPlayerInfo != nullptr && gLawnApp->mPlayerInfo->mLevel == 50) {
-        theCoinType = CoinType::COIN_FINAL_SEED_PACKET;
+    if ((theCoinType == CoinType::COIN_TROPHY || theCoinType == CoinType::COIN_AWARD_SILVER_SUNFLOWER || theCoinType == CoinType::COIN_AWARD_GOLD_SUNFLOWER) && gLawnApp != nullptr && gLawnApp->IsAdventureMode() && gLawnApp->mPlayerInfo != nullptr) {
+        const int aAdventureLevel = gLawnApp->mPlayerInfo->mLevel;
+        if (aAdventureLevel == 50) {
+            // 5-10: фонографер остаётся наградой за завершение пятого мира.
+            theCoinType = CoinType::COIN_FINAL_SEED_PACKET;
+        } else if (aAdventureLevel >= 51 && aAdventureLevel <= 59) {
+            // 6-1 — 6-9: временная награда — мешок с монетами.
+            theCoinType = CoinType::COIN_AWARD_MONEY_BAG;
+        }
     }
     old_Coin_CoinInitialize(this, theX, theY, theCoinType, theCoinMotion);
 
