@@ -627,6 +627,24 @@ void Board::InitLevel() {
     mNewPeaShooterCount = 0;
 }
 
+bool Board::HasConveyorBeltSeedBank(int thePlayerIndex) {
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr) {
+        if (mApp->mPlayerInfo->mLevel == 50 || mApp->mPlayerInfo->mLevel == 60) {
+            return true;
+        }
+    }
+    return old_Board_HasConveyorBeltSeedBank(this, thePlayerIndex);
+}
+
+bool Board::ChooseSeedsOnCurrentLevel() {
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr) {
+        if (mApp->mPlayerInfo->mLevel == 50 || mApp->mPlayerInfo->mLevel == 60) {
+            return false;
+        }
+    }
+    return old_Board_ChooseSeedsOnCurrentLevel(this);
+}
+
 void Board::SetGrids() {
     // 更换场地时需要，用于初始化每一个格子的类型。
     for (int i = 0; i < MAX_GRID_SIZE_X; i++) {
@@ -4905,6 +4923,56 @@ void Board::PickZombieWaves() {
             // bool isBeforeLastWave = i == mNumWaves - 1;
             int &aZombiePoints = zombiePicker.mZombiePoints;
             aZombiePoints = i * 4 / 5 + 1;
+            if (isFlagWave) {
+                int num2 = std::min(zombiePicker.mZombiePoints, 8);
+                zombiePicker.mZombiePoints = (int)(zombiePicker.mZombiePoints * 2.5f);
+                for (int k = 0; k < num2; k++) {
+                    PutZombieInWave(ZombieType::ZOMBIE_NORMAL, i, &zombiePicker);
+                }
+                PutZombieInWave(ZombieType::ZOMBIE_FLAG, i, &zombiePicker);
+            }
+            while (aZombiePoints > 0 && zombiePicker.mZombieCount < MAX_ZOMBIES_IN_WAVE) {
+                ZombieType aZombieType = PickZombieType(aZombiePoints, i, &zombiePicker);
+                PutZombieInWave(aZombieType, i, &zombiePicker);
+            }
+        }
+        return;
+    }
+
+      // 6-10 (уровень 60): спавним Зомбосса
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 60) {
+        mNumWaves = 1;
+        ZombiePicker zombiePicker{};
+        ZombiePickerInit(&zombiePicker);
+        mZombiesInWave[0][0] = ZombieType::ZOMBIE_INVALID;
+        PutZombieInWave(ZombieType::ZOMBIE_BOSS, 0, &zombiePicker);
+        return;
+    }
+
+    // 5-10 (уровень 50): крышный бой без Зомбосса (30 волн)
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
+        mNumWaves = 30;
+        memset(mZombieAllowed, 0, sizeof(mZombieAllowed));
+        mZombieAllowed[ZombieType::ZOMBIE_NORMAL] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_TRAFFIC_CONE] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_PAIL] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_POLEVAULTER] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_FOOTBALL] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_JACK_IN_THE_BOX] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_POGO] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_BUNGEE] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_LADDER] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_CATAPULT] = true;
+        mZombieAllowed[ZombieType::ZOMBIE_GARGANTUAR] = true;
+
+        ZombiePicker zombiePicker{};
+        ZombiePickerInit(&zombiePicker);
+        for (int i = 0; i < mNumWaves; i++) {
+            ZombiePickerInitForWave(&zombiePicker);
+            mZombiesInWave[i][0] = ZombieType::ZOMBIE_INVALID;
+            bool isFlagWave = IsFlagWave(i);
+            int &aZombiePoints = zombiePicker.mZombiePoints;
+            aZombiePoints = i * 4 / 5 + 2;
             if (isFlagWave) {
                 int num2 = std::min(zombiePicker.mZombiePoints, 8);
                 zombiePicker.mZombiePoints = (int)(zombiePicker.mZombiePoints * 2.5f);

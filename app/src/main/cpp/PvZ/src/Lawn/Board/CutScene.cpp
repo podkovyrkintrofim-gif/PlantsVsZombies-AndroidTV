@@ -14,7 +14,7 @@
  * Public License for more details.
  *
  * You should have received a copy of the GNU General Public License along with
- * PlantsVsZombies-AndroidTV.  If not, see <https://www.gnu.org/licenses/>.
+ * PlantsVsZombies-AndroidTV.  If not, see <https://gnu.org>.
  */
 
 #include "PvZ/Lawn/Board/CutScene.h"
@@ -73,7 +73,28 @@ void CutScene::UpdatePlantsWon() {}
 
 
 void CutScene::AddFlowerPots() {
-    old_CutScene_AddFlowerPots(this);
+    if (!mBoard->StageHasRoof()) {
+        return;
+    }
+
+    // Ставим горшки на первые колонки и строго 5 рядов (0..4), чтобы исключить баг с 6-м рядом
+    int aNumCols = 3;
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr) {
+        int aLevel = mApp->mPlayerInfo->mLevel;
+        if (aLevel == 41) {
+            aNumCols = 0; // 5-1: горшки выдаются по ходу уровня
+        } else if (aLevel == 42) {
+            aNumCols = 2; // 5-2: изначально 2 колонки горшков
+        } else if (aLevel == 50 || aLevel == 60) {
+            aNumCols = 4; // 5-10 и 6-10: 4 колонки стартовых горшков
+        }
+    }
+
+    for (int aCol = 0; aCol < aNumCols; ++aCol) {
+        for (int aRow = 0; aRow < 5; ++aRow) {
+            mBoard->NewPlant(aCol, aRow, SeedType::SEED_FLOWERPOT, SeedType::SEED_NONE, -1);
+        }
+    }
 }
 
 bool CutScene::Is2x2Zombie(ZombieType theZombieType) {

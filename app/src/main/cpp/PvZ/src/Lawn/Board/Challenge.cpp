@@ -951,8 +951,74 @@ void Challenge::UpdateConveyorBelt(int thePlayerIndex) {
         }
         return;
     }
+
+    // Крышный конвейер для 5-10 (уровень 50)
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
+        SeedBank *aSeedBank = mBoard->mSeedBank[thePlayerIndex];
+        if (aSeedBank == nullptr || mBoard->HasLevelAwardDropped()) {
+            return;
+        }
+
+        aSeedBank->UpdateConveyorBelt();
+
+        int &aCounter = (thePlayerIndex == 1) ? mConveyorBeltCounter2 : mConveyorBeltCounter1;
+        aCounter--;
+        if (aCounter > 0) {
+            return;
+        }
+
+        int aNumSeeds = aSeedBank->GetNumSeedsOnConveyorBelt();
+        aCounter = (aNumSeeds < 4) ? 250 : (aNumSeeds < 7) ? 400 : 600;
+
+        if (aNumSeeds >= aSeedBank->mNumPackets) {
+            return;
+        }
+
+        TodWeightedArray aSeedList[] = {
+            {SeedType::SEED_FLOWERPOT, 30},
+            {SeedType::SEED_CABBAGEPULT, 25},
+            {SeedType::SEED_KERNELPULT, 25},
+            {SeedType::SEED_MELONPULT, 15},
+            {SeedType::SEED_UMBRELLA, 12},
+            {SeedType::SEED_PUMPKINSHELL, 15},
+            {SeedType::SEED_JALAPENO, 10},
+            {SeedType::SEED_CHERRYBOMB, 8},
+            {SeedType::SEED_MAGNETSHROOM, 10},
+            {SeedType::SEED_INSTANT_COFFEE, 8},
+        };
+
+        SeedType aChosenSeed = SeedType::SEED_FLOWERPOT;
+        if (mBoard->CountPlantByType(SeedType::SEED_FLOWERPOT) < 15 && Sexy::Rand(2) == 0) {
+            aChosenSeed = SeedType::SEED_FLOWERPOT;
+        } else {
+            for (int aTry = 0; aTry < 5; ++aTry) {
+                aChosenSeed = static_cast<SeedType>(TodPickFromWeightedArray(aSeedList, std::size(aSeedList)));
+                if (aChosenSeed != mLastConveyorSeedType) {
+                    break;
+                }
+            }
+        }
+
+        mLastConveyorSeedType = aChosenSeed;
+        aSeedBank->AddSeed(aChosenSeed, false);
+        return;
+    }
+
+    // Конвейер Зомбосса для 6-10 (уровень 60)
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 60) {
+        int aSavedPlayerLevel = mApp->mPlayerInfo->mLevel;
+        int aSavedBoardLevel = mBoard->mLevel;
+        mApp->mPlayerInfo->mLevel = 50;
+        mBoard->mLevel = 50;
+        old_Challenge_UpdateConveyorBelt(this, thePlayerIndex);
+        mApp->mPlayerInfo->mLevel = aSavedPlayerLevel;
+        mBoard->mLevel = aSavedBoardLevel;
+        return;
+    }
+
     old_Challenge_UpdateConveyorBelt(this, thePlayerIndex);
 }
+
 
 GridItem *Challenge::IZombieGetBrainTarget(Zombie *theZombie) {
     return old_Challenge_IZombieGetBrainTarget(this, theZombie);
