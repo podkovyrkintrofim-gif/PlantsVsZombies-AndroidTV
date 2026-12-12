@@ -486,9 +486,8 @@ public:
     void LoadBackgroundImages() {
         reinterpret_cast<void (*)(Board *)>(Board_LoadBackgroundImagesAddr)(this);
     }
-    bool HasConveyorBeltSeedBank(int thePlayerIndex) {
-        return reinterpret_cast<bool (*)(Board *, int)>(Board_HasConveyorBeltSeedBankAddr)(this, thePlayerIndex);
-    }
+    bool HasConveyorBeltSeedBank(int thePlayerIndex);
+
     Zombie *ZombieHitTest(int theMouseX, int theMouseY, int thePlayerIndex) {
         return reinterpret_cast<Zombie *(*)(Board *, int, int, int)>(Board_ZombieHitTestAddr)(this, theMouseX, theMouseY, thePlayerIndex);
     }
@@ -610,9 +609,8 @@ public:
     bool ChooseSeedsOnCurrentLevel() {
         return reinterpret_cast<bool (*)(Board *)>(Board_ChooseSeedsOnCurrentLevelAddr)(this);
     }
-    bool RowCanHaveZombies(int theRow) {
-        return reinterpret_cast<bool (*)(Board *, int)>(Board_RowCanHaveZombiesAddr)(this, theRow);
-    }
+    bool ChooseSeedsOnCurrentLevel();
+
     void UpdateCoverLayer() {
         reinterpret_cast<void (*)(Board *)>(Board_UpdateCoverLayerAddr)(this);
     }
@@ -1027,5 +1025,9 @@ inline bool (*old_Board_TakeDeathMoney)(Board *board, int amount);
 inline void (*old_Board_DrawLevel)(Board *, Sexy::Graphics *);
 
 inline void (*old_Board_PlantsWon)(Board *, GridItem *);
+
+inline bool (*old_Board_HasConveyorBeltSeedBank)(Board *board, int thePlayerIndex);
+
+inline bool (*old_Board_ChooseSeedsOnCurrentLevel)(Board *board);
 
 #endif // PVZ_LAWN_BOARD_BOARD_H
