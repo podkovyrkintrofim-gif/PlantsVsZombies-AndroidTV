@@ -126,6 +126,8 @@ void InitHookFunction() {
     homura::HookFunc(Board_BoardAddr, &Board::_constructor, nullptr);
     homura::HookFunc(Board__destructorAddr, &Board::_destructor, nullptr);
     homura::HookFunc(Board_InitLevelAddr, &Board::InitLevel, &old_Board_InitLevel);
+    homura::HookFunc(Board_HasConveyorBeltSeedBankAddr, &Board::HasConveyorBeltSeedBank, &old_Board_HasConveyorBeltSeedBank);
+    homura::HookFunc(Board_ChooseSeedsOnCurrentLevelAddr, &Board::ChooseSeedsOnCurrentLevel, &old_Board_ChooseSeedsOnCurrentLevel);
     homura::HookFunc(Board_InitSurvivalStageAddr, &Board::InitSurvivalStage, &old_Board_InitSurvivalStage);
     homura::HookFunc(Board_StartLevelAddr, &Board::StartLevel, &old_Board_StartLevel);
     homura::HookFunc(Board_RemovedFromManagerAddr, &Board::RemovedFromManager, &old_Board_RemovedFromManager);
