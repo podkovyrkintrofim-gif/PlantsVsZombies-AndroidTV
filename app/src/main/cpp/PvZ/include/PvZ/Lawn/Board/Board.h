@@ -606,13 +606,11 @@ public:
         reinterpret_cast<void (*)(Board *, bool)>(Board_SetDanceModeAddr)(this, theEnableDance);
     }
     void SetJacksonDanceMode(bool theEnableDance);
-    bool ChooseSeedsOnCurrentLevel() {
-        return reinterpret_cast<bool (*)(Board *)>(Board_ChooseSeedsOnCurrentLevelAddr)(this);
-    }
     bool ChooseSeedsOnCurrentLevel();
     bool RowCanHaveZombies(int theRow) {
         return reinterpret_cast<bool (*)(Board *, int)>(Board_RowCanHaveZombiesAddr)(this, theRow);
     }
+
 
     void UpdateCoverLayer() {
         reinterpret_cast<void (*)(Board *)>(Board_UpdateCoverLayerAddr)(this);
