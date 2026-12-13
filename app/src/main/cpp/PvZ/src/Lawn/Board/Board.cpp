@@ -1897,7 +1897,8 @@ void Board::PickBackground() {
         mPlantRow[5] = PlantRowType::PLANTROW_DIRT;
         InitCoverLayer();
         SetGrids();
-    } else if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
+    } else     // 5-10 (уровень 50) и 6-1…6-9 (51-59): крышный бой без Зомбосса (30 волн)
+    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel >= 50 && mApp->mPlayerInfo->mLevel <= 59) {
         // 冒险模式 5-10：保留原来的白天屋顶场地。
         mBackground = BackgroundType::BACKGROUND_5_ROOF;
         LoadBackgroundImages();

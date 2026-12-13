@@ -39,15 +39,19 @@
 using namespace Sexy;
 
 void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion) {
-    bool isLevelReward = (theCoinType == CoinType::COIN_TROPHY ||
+        bool isLevelReward = (theCoinType == CoinType::COIN_TROPHY ||
                           theCoinType == CoinType::COIN_AWARD_SILVER_SUNFLOWER ||
                           theCoinType == CoinType::COIN_AWARD_GOLD_SUNFLOWER ||
                           theCoinType == CoinType::COIN_FINAL_SEED_PACKET ||
-                          theCoinType == CoinType::COIN_AWARD_MONEY_BAG);
+                          theCoinType == CoinType::COIN_AWARD_MONEY_BAG ||
+                          theCoinType == CoinType::COIN_AWARD_BAG_DIAMOND ||
+                          theCoinType == CoinType::COIN_NOTE);
 
     if (isLevelReward && gLawnApp != nullptr && gLawnApp->IsAdventureMode() && gLawnApp->mPlayerInfo != nullptr) {
         const int aAdventureLevel = gLawnApp->mPlayerInfo->mLevel;
-        if (aAdventureLevel == 50) {
+        if (aAdventureLevel == 49) {
+            theCoinType = CoinType::COIN_AWARD_MONEY_BAG;
+        } else if (aAdventureLevel == 50) {
             theCoinType = CoinType::COIN_FINAL_SEED_PACKET;
         } else if (aAdventureLevel >= 51 && aAdventureLevel <= 59) {
             theCoinType = CoinType::COIN_AWARD_MONEY_BAG;
