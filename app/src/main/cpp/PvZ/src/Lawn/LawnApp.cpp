@@ -1131,6 +1131,15 @@ void LawnApp::UpdateApp() {
 }
 
 void LawnApp::ShowAwardScreen(AwardType theAwardType) {
+    if (IsAdventureMode() && mPlayerInfo != nullptr) {
+        const int aLevel = mPlayerInfo->mLevel;
+        const bool aIsNote = theAwardType == AwardType::AWARD_CREDITS_ZOMBIENOTE || theAwardType == AwardType::AWARD_PRECREDITS_ZOMBIENOTE;
+        if ((aLevel == 49 || aLevel == 50) && aIsNote) {
+            theAwardType = AwardType::AWARD_FORLEVEL;
+        } else if (aLevel == 60 && theAwardType == AwardType::AWARD_FORLEVEL) {
+            theAwardType = AwardType::AWARD_CREDITS_ZOMBIENOTE;
+        }
+    }
     old_LawnApp_ShowAwardScreen(this, theAwardType);
 }
 
