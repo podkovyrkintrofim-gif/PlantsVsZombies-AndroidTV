@@ -2977,6 +2977,8 @@ static int GetVSCost(SeedType theSeedType) {
         case SeedType::SEED_ZOMBIE_SQUASH_HEAD:
         case SeedType::SEED_ZOMBIE_EXPLORER:
         case SeedType::SEED_ZOMBIE_SKELETON:
+        case SeedType::SEED_ZOMBIE_PAIL:        // 100 -> 75
+        case SeedType::SEED_ZOMBIE_SCREEN_DOOR: // 100 -> 75
             aCost = 75;
             break;
         case SeedType::SEED_SQUASH:   // 75 -> 100 削弱窝瓜!!!
@@ -3008,6 +3010,7 @@ static int GetVSCost(SeedType theSeedType) {
         case SeedType::SEED_ZOMBIE_GIGA_POLEVAULTER:
         case SeedType::SEED_ZOMBIE_JALAPENO_HEAD:
         case SeedType::SEED_ZOMBIE_GATLINGPEA_HEAD:
+        case SeedType::SEED_ZOMBIE_FOOTBALL: // 150 -> 125
             aCost = 125;
             break;
         case SeedType::SEED_BLOOMERANG:
@@ -3076,6 +3079,14 @@ static int GetVSCostShuffle(SeedType theSeedType) {
 
 static int GetVSRefreshTime(SeedType theSeedType) {
     switch (theSeedType) {
+        // Баланс versus: основные зомби перезаряжаются быстрее (было 30 сек)
+        case SeedType::SEED_ZOMBIE_TRAFFIC_CONE:
+            return 2000;
+        case SeedType::SEED_ZOMBIE_PAIL:
+        case SeedType::SEED_ZOMBIE_POLEVAULTER:
+            return 2250;
+        case SeedType::SEED_ZOMBIE_FOOTBALL:
+            return 2500;
         case SeedType::SEED_REPEATER:    // 7.5 -> 15
         case SeedType::SEED_PUFFSHROOM:  // 7.5 -> 15
         case SeedType::SEED_CACTUS:      // 7.5 -> 15

@@ -1679,6 +1679,11 @@ void Board::UpdateSunSpawning() {
             aSpawnCount = (Challenge::gVSSuddenDeathMode == 1) ? 2 : 1;
         }
 
+        // Баланс versus: каждый 4-й упавший мозг большой (50 вместо 25)
+        if (!Challenge::msVSLegacyMode && mNumSunsFallen % 4 == 0) {
+            aBrainType = CoinType::COIN_LARGE_VS_ZOMBIE_BRAIN;
+        }
+
         for (int aSpawnIndex = 0; aSpawnIndex < aSpawnCount; ++aSpawnIndex) {
             AddCoin(RandRangeInt(100, 499), 60, aSunType, CoinMotion::COIN_MOTION_FROM_SKY);
             AddCoin(RandRangeInt(500, 799), 60, aBrainType, CoinMotion::COIN_MOTION_FROM_SKY);
@@ -1897,8 +1902,7 @@ void Board::PickBackground() {
         mPlantRow[5] = PlantRowType::PLANTROW_DIRT;
         InitCoverLayer();
         SetGrids();
-    } else     // 5-10 (уровень 50) и 6-1…6-9 (51-59): крышный бой без Зомбосса (30 волн)
-    if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel >= 50 && mApp->mPlayerInfo->mLevel <= 59) {
+    } else if (mApp->IsAdventureMode() && mApp->mPlayerInfo != nullptr && mApp->mPlayerInfo->mLevel == 50) {
         // 冒险模式 5-10：保留原来的白天屋顶场地。
         mBackground = BackgroundType::BACKGROUND_5_ROOF;
         LoadBackgroundImages();
@@ -7132,6 +7136,12 @@ void Board::StartLevel() {
         }
     }
     old_Board_StartLevel(this);
+
+    // Баланс versus: зомби получают +50 мозгов на старте.
+    // Здесь режим (классический или нет) уже выбран, и код выполняется у обоих игроков.
+    if (mApp->IsVSMode() && !Challenge::msVSLegacyMode) {
+        mDeathMoney += 50;
+    }
 }
 
 void Board::UpdateButtons() {
