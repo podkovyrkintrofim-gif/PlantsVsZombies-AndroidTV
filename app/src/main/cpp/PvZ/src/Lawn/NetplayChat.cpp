@@ -75,12 +75,23 @@ void ShowAndroidChatInput() {
     }
 
     jclass viewCls = env->GetObjectClass(view);
+    if (viewCls == nullptr || env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return;
+    }
     jmethodID mid = env->GetMethodID(viewCls, "showTextInputDialog2", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear(); // NoSuchMethodError не должен убивать процесс
+        mid = nullptr;
+    }
     if (mid != nullptr) {
         jstring jTitle = env->NewStringUTF("Chat");
         jstring jHint = env->NewStringUTF("Enter message...");
         jstring jInitial = env->NewStringUTF("");
         env->CallVoidMethod(view, mid, 0, jTitle, jHint, jInitial);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
         env->DeleteLocalRef(jTitle);
         env->DeleteLocalRef(jHint);
         env->DeleteLocalRef(jInitial);
@@ -219,12 +230,12 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         g->DrawRect(kChatButtonRect);
 
         Image *icon = Sexy::IMAGE_PLANTSPEECHBUBBLE;
-        if (icon != nullptr) {
+        if (icon != nullptr && icon->mWidth > 0 && icon->mHeight > 0) {
             Rect srcRect(0, 0, icon->mWidth, icon->mHeight);
             Rect dstRect(kChatButtonRect.mX + 5, kChatButtonRect.mY + 4, kChatButtonRect.mWidth - 10, kChatButtonRect.mHeight - 8);
             g->DrawImage(icon, dstRect, srcRect);
         } else {
-            TodDrawString(g, "CHAT", kChatButtonRect.mX + kChatButtonRect.mWidth / 2, kChatButtonRect.mY + 30, FONT_DWARVENTODCRAFT18, Color(255, 240, 180), DS_ALIGN_CENTER);
+            TodDrawString(g, "CHAT", kChatButtonRect.mX + kChatButtonRect.mWidth / 2, kChatButtonRect.mY + 30, Sexy::FONT_DWARVENTODCRAFT18, Color(255, 240, 180), DS_ALIGN_CENTER);
         }
     }
 
@@ -233,7 +244,10 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         return;
     }
 
-    Font *chatFont = addonFonts.JN_BOBO_HEI20 != nullptr ? static_cast<Font *>(addonFonts.JN_BOBO_HEI20) : FONT_HOUSEOFTERROR16;
+    Font *chatFont = addonFonts.JN_BOBO_HEI20 != nullptr ? static_cast<Font *>(addonFonts.JN_BOBO_HEI20) : Sexy::FONT_HOUSEOFTERROR16;
+    if (chatFont == nullptr) {
+        return;
+    }
     const int startX = 24;
     int currentY = 560;
     const int lineHeight = 28;
