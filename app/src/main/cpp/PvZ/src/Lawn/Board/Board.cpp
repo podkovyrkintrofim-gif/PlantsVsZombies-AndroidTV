@@ -321,10 +321,10 @@ void Board::_constructor(LawnApp *theApp) {
     mBoardMenuButton->Resize(705, -3, 120, 80);
     mBoardMenuButton->mBtnNoDraw = true;
     mBoardMenuButton->mDisabled = true;
-        if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
+            if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
         mBoardMenuButton->Resize(880, -3, 120, 80);
         mBoardChatButton = MakeButton(1002, this, this, "");
-        mBoardChatButton->Resize(913 + 240, 84 + 60, 54, 46);
+        mBoardChatButton->Resize(913, 84, 54, 46);
         mBoardChatButton->mButtonImage = Sexy::IMAGE_BLANK;
         mBoardChatButton->mDownImage = Sexy::IMAGE_BLANK;
         mBoardChatButton->mOverImage = Sexy::IMAGE_BLANK;
@@ -334,7 +334,6 @@ void Board::_constructor(LawnApp *theApp) {
     } else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
         mBoardMenuButton->Resize(650, 550, 170, 120);
     }
-
 
     if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
         mBoardStoreButton = MakeButton(1001, this, this, "[START_ONSLAUGHT]");
@@ -355,6 +354,12 @@ void Board::_constructor(LawnApp *theApp) {
         mShovelWidget = new ShovelRedirectWidget(this);
         mShovelWidget->Resize(gTouchVSShovelRect.mX, gTouchVSShovelRect.mY, gTouchVSShovelRect.mWidth, gTouchVSShovelRect.mHeight);
     }
+      if (mBoardChatButton != nullptr) {
+        bool canChat = (mApp->mGameScene == GameScenes::SCENE_PLAYING) && !gIsReplayMode && !gIsServerModeSpectator && mBoardFadeOutCounter <= 0;
+        mBoardChatButton->mBtnNoDraw = !canChat;
+        mBoardChatButton->mDisabled = !canChat;
+    }
+
     mReplayControlsWidget = new ReplayControlsWidget(this);
 }
 
@@ -7224,10 +7229,10 @@ void Board::UpdateButtons() {
             mBoardMenuButton->mDisabled = true;
         }
     }
-    if (mBoardChatButton != nullptr) {
-    bool canChat = (mApp->mGameScene == GameScenes::SCENE_PLAYING) && !gIsReplayMode && !gIsServerModeSpectator && mBoardFadeOutCounter <= 0;
-    mBoardChatButton->mBtnNoDraw = !canChat;
-    mBoardChatButton->mDisabled = !canChat;
+        if (mBoardChatButton != nullptr) {
+        bool canChat = (mApp->mGameScene == GameScenes::SCENE_PLAYING) && !gIsReplayMode && !gIsServerModeSpectator && mBoardFadeOutCounter <= 0;
+        mBoardChatButton->mBtnNoDraw = !canChat;
+        mBoardChatButton->mDisabled = !canChat;
     }
 }
 
