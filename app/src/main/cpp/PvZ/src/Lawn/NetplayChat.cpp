@@ -12,27 +12,28 @@
 #include "PvZ/TodLib/Common/TodCommon.h"
 #include "PvZ/TodLib/Common/TodStringFile.h"
 
+#include <cstdio>
 #include <cstring>
-#include <deque>
-#include <string>
 
 using namespace Sexy;
 
 namespace {
 
 struct ChatEntry {
-    std::string sender;
-    std::string text;
-    int lifeTicks = 0;
+    char sender[kChatMaxSenderLen];
+    char text[kChatMaxMessageLen];
+    int lifeTicks;
 };
 
 constexpr int kMaxHistoryMessages = 5;
 constexpr int kMessageDisplayTicks = 800; // 8 секунд
 constexpr Rect kChatButtonRect = {815, 6, 54, 46};
 
+// Чистые POD-переменные (никаких глобальных конструкторов при загрузке .so)
 Image *gSpeechBubbleIcon = nullptr;
 bool gTriedLoadIcon = false;
-std::deque<ChatEntry> gChatHistory;
+ChatEntry gChatHistory[kMaxHistoryMessages]{};
+int gChatHistoryCount = 0;
 bool gWaitingForChatInput = false;
 int gUnreadPulseTicks = 0;
 
@@ -47,15 +48,20 @@ void PushMessage(const char *sender, const char *text) {
     if (text == nullptr || text[0] == '\0') {
         return;
     }
-    ChatEntry entry;
-    entry.sender = (sender != nullptr && sender[0] != '\0') ? sender : "Player";
-    entry.text = text;
+
+    if (gChatHistoryCount >= kMaxHistoryMessages) {
+        std::memmove(&gChatHistory[0], &gChatHistory[1], sizeof(ChatEntry) * (kMaxHistoryMessages - 1));
+        gChatHistoryCount = kMaxHistoryMessages - 1;
+    }
+
+    ChatEntry &entry = gChatHistory[gChatHistoryCount++];
+    std::memset(&entry, 0, sizeof(entry));
+
+    const char *safeSender = (sender != nullptr && sender[0] != '\0') ? sender : "Player";
+    std::strncpy(entry.sender, safeSender, kChatMaxSenderLen - 1);
+    std::strncpy(entry.text, text, kChatMaxMessageLen - 1);
     entry.lifeTicks = kMessageDisplayTicks;
 
-    gChatHistory.push_back(std::move(entry));
-    while (gChatHistory.size() > kMaxHistoryMessages) {
-        gChatHistory.pop_front();
-    }
     gUnreadPulseTicks = 60;
 }
 
@@ -87,8 +93,10 @@ void ShowAndroidChatInput() {
 Image *GetChatIcon(LawnApp *app) {
     if (!gTriedLoadIcon && app != nullptr) {
         gTriedLoadIcon = true;
-        // Пробуем стандартный путь; если файла нет — безопасно откатываемся на текстовую кнопку
-        gSpeechBubbleIcon = app->GetImage("images/plantspeechbubble", false);
+        gSpeechBubbleIcon = app->GetImageByFileName("reanim/plantspeechbubble");
+        if (gSpeechBubbleIcon == nullptr) {
+            gSpeechBubbleIcon = app->GetImageByFileName("images/plantspeechbubble");
+        }
     }
     return gSpeechBubbleIcon;
 }
@@ -97,13 +105,11 @@ Image *GetChatIcon(LawnApp *app) {
 
 void netplay::chat::LoadResources(LawnApp *app) {
     (void)app;
-    // Не грузим текстуры в фоновом LoadingThreadProc во избежание краша при отсутствии файла
-    gSpeechBubbleIcon = nullptr;
-    gTriedLoadIcon = false;
 }
 
 void netplay::chat::Reset() {
-    gChatHistory.clear();
+    gChatHistoryCount = 0;
+    std::memset(gChatHistory, 0, sizeof(gChatHistory));
     gWaitingForChatInput = false;
     gUnreadPulseTicks = 0;
 }
@@ -122,32 +128,32 @@ void netplay::chat::SendLocalMessage(LawnApp *app, const char *text) {
         return;
     }
 
-    std::string msg(text);
-    while (!msg.empty() && (msg.back() == ' ' || msg.back() == '\n' || msg.back() == '\r')) {
-        msg.pop_back();
-    }
-    size_t start = 0;
-    while (start < msg.size() && msg[start] == ' ') {
+    char cleanMsg[kChatMaxMessageLen]{};
+    const char *start = text;
+    while (*start == ' ' || *start == '\n' || *start == '\r' || *start == '\t') {
         ++start;
     }
-    msg = msg.substr(start);
+    std::strncpy(cleanMsg, start, kChatMaxMessageLen - 1);
 
-    if (msg.empty()) {
+    size_t len = std::strlen(cleanMsg);
+    while (len > 0 && (cleanMsg[len - 1] == ' ' || cleanMsg[len - 1] == '\n' || cleanMsg[len - 1] == '\r' || cleanMsg[len - 1] == '\t')) {
+        cleanMsg[--len] = '\0';
+    }
+
+    if (len == 0) {
         return;
     }
 
     const char *myName = (app->mPlayerInfo != nullptr && app->mPlayerInfo->mName != nullptr) ? app->mPlayerInfo->mName : "Player";
 
-    PushMessage(myName, msg.c_str());
+    PushMessage(myName, cleanMsg);
     app->PlaySample(Sexy::SOUND_CHIME);
 
     if (IsRemoteServer() || IsRemoteClient()) {
         ChatMessageEvent ev{};
         ev.type = EventType::EVENT_NETPLAY_CHAT_MESSAGE;
         std::strncpy(ev.sender, myName, kChatMaxSenderLen - 1);
-        ev.sender[kChatMaxSenderLen - 1] = '\0';
-        std::strncpy(ev.text, msg.c_str(), kChatMaxMessageLen - 1);
-        ev.text[kChatMaxMessageLen - 1] = '\0';
+        std::strncpy(ev.text, cleanMsg, kChatMaxMessageLen - 1);
         netplay::PutEvent(ev);
     }
 }
@@ -176,24 +182,28 @@ void netplay::chat::Update(LawnApp *app) {
         --gUnreadPulseTicks;
     }
 
-    for (auto it = gChatHistory.begin(); it != gChatHistory.end();) {
-        --it->lifeTicks;
-        if (it->lifeTicks <= 0) {
-            it = gChatHistory.erase(it);
-        } else {
-            ++it;
+    int writeIdx = 0;
+    for (int i = 0; i < gChatHistoryCount; ++i) {
+        --gChatHistory[i].lifeTicks;
+        if (gChatHistory[i].lifeTicks > 0) {
+            if (writeIdx != i) {
+                gChatHistory[writeIdx] = gChatHistory[i];
+            }
+            ++writeIdx;
         }
     }
+    gChatHistoryCount = writeIdx;
 
     if (gWaitingForChatInput && gHasInputContent) {
-        std::string input = std::move(gInputString);
+        char buf[kChatMaxMessageLen]{};
+        std::strncpy(buf, gInputString.c_str(), kChatMaxMessageLen - 1);
         gInputString.clear();
         gHasInputContent = false;
         gHasInputContent.notify_one();
         gWaitingForChatInput = false;
 
         if (IsChatAllowedInCurrentMode(app)) {
-            SendLocalMessage(app, input.c_str());
+            SendLocalMessage(app, buf);
         }
     }
 }
@@ -232,7 +242,7 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
     }
 
     // 2. Список сообщений
-    if (gChatHistory.empty()) {
+    if (gChatHistoryCount <= 0) {
         return;
     }
 
@@ -241,9 +251,10 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
     int currentY = 560;
     const int lineHeight = 28;
 
-    for (auto it = gChatHistory.rbegin(); it != gChatHistory.rend(); ++it) {
-        const int alpha = it->lifeTicks < 100 ? (it->lifeTicks * 255 / 100) : 255;
-        pvzstl::string line = StrFormat("[%s]: %s", it->sender.c_str(), it->text.c_str());
+    for (int i = gChatHistoryCount - 1; i >= 0; --i) {
+        const ChatEntry &entry = gChatHistory[i];
+        const int alpha = entry.lifeTicks < 100 ? (entry.lifeTicks * 255 / 100) : 255;
+        pvzstl::string line = StrFormat("[%s]: %s", entry.sender, entry.text);
 
         int textW = chatFont->GetVTable()->StringWidth(chatFont, line);
         g->SetColor(Color(15, 15, 15, alpha * (withDimBackground ? 210 : 165) / 255));
@@ -255,4 +266,3 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         currentY -= lineHeight;
     }
 }
-
