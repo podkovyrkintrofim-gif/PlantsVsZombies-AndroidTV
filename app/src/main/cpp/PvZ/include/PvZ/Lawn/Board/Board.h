@@ -412,6 +412,7 @@ public:
     bool mJacksonDanceMode = false;
     bool mZombieWavesReady = true;           // 位于原版对象及存档同步的数据区之外。
     int mButterGloveCooldownCounter[2] = {}; // 困难僵王的黄油手套，双方分别冷却。
+    GameButton *mBoardChatButton = nullptr;
 
     Projectile *AddProjectile(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType);
     void SpawnTeleportEffect(float theX, float theY, int theRow);
