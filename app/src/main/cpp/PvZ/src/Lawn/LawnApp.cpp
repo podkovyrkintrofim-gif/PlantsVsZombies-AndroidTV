@@ -382,7 +382,6 @@ void LawnApp::LoadAddonImages() {
 
     int addonImagesNum = (sizeof(AddonImages) / sizeof(Sexy::Image *));
     mCompletedLoadingThreadTasks += 9 * addonImagesNum;
-    netplay::chat::LoadResources(this);
 
     // for (int i = 0; i < addonImagesNum; ++i) {
     // if (*((Sexy::Image **) ((char *) &AddonImages + i * sizeof(Sexy::Image *))) == NULL){
