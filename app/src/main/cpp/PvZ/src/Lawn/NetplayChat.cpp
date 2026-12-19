@@ -26,10 +26,9 @@ struct ChatEntry {
 };
 
 constexpr int kMaxHistoryMessages = 5;
-constexpr int kMessageDisplayTicks = 800; // 8 секунд
+constexpr int kMessageDisplayTicks = 800;
 constexpr Rect kChatButtonRect = {815, 6, 54, 46};
 
-// Чистые POD-переменные (никаких глобальных конструкторов при загрузке .so)
 Image *gSpeechBubbleIcon = nullptr;
 bool gTriedLoadIcon = false;
 ChatEntry gChatHistory[kMaxHistoryMessages]{};
@@ -93,9 +92,10 @@ void ShowAndroidChatInput() {
 Image *GetChatIcon(LawnApp *app) {
     if (!gTriedLoadIcon && app != nullptr) {
         gTriedLoadIcon = true;
-        gSpeechBubbleIcon = app->GetImageByFileName("reanim/plantspeechbubble");
+        // Используем GetImage(..., false) — без принудительной загрузки из диска, чтобы не крашить при отсутствии файла
+        gSpeechBubbleIcon = app->GetImage("reanim/plantspeechbubble", false);
         if (gSpeechBubbleIcon == nullptr) {
-            gSpeechBubbleIcon = app->GetImageByFileName("images/plantspeechbubble");
+            gSpeechBubbleIcon = app->GetImage("images/plantspeechbubble", false);
         }
     }
     return gSpeechBubbleIcon;

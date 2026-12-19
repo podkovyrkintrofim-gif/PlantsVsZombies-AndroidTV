@@ -1134,8 +1134,7 @@ void LawnApp::UpdateApp() {
         LawnMessageBox(Dialogs::DIALOG_MESSAGE, "双人模式已开启", "已经进入双人模式；再次按下切换键即可退出此模式。", "[DIALOG_BUTTON_OK]", "", 3);
         doKeyboardTwoPlayerDialog = false;
     }
-
-    netplay::chat::Update(this);
+  
     old_LawnApp_UpDateApp(this);
 }
 
