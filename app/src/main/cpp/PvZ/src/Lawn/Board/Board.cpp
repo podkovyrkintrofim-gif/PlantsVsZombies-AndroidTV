@@ -4325,6 +4325,7 @@ void Board::Update() {
     UpdateButtons();
     old_Board_Update(this);
     vsai::Update(this);
+    netplay::chat::Update(mApp);
 }
 
 int Board::GetNumWavesPerFlag() const {
