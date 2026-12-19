@@ -54,8 +54,6 @@ enum EventType : uint8_t {
 
     EVENT_PING, // 双方都会发PING
     EVENT_PONG, // 双方都会回PONG
-    EVENT_NETPLAY_CHAT_MESSAGE, // <-- ДОБАВИТЬ ЭТУ СТРОКУ
-
     /************************************************************/
     EVENT_SERVER_WAITFORSECONDPALYER_VERSION_CHECK,
 
@@ -286,7 +284,8 @@ enum EventType : uint8_t {
     EVENT_RECONNECT_CONTROL = 249,
     EVENT_RECONNECT_SNAPSHOT_BEGIN,
     EVENT_RECONNECT_SNAPSHOT_CHUNK,
-    EVENT_RECONNECT_SNAPSHOT_END
+    EVENT_RECONNECT_SNAPSHOT_END,
+    EVENT_NETPLAY_CHAT_MESSAGE
 };
 
 struct BaseEvent {
