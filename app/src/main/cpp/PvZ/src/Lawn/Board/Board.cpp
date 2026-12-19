@@ -323,7 +323,14 @@ void Board::_constructor(LawnApp *theApp) {
     mBoardMenuButton->mDisabled = true;
     if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
         mBoardMenuButton->Resize(880, -3, 120, 80);
-    } else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
+    } 
+    if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
+    mBoardChatButton = MakeButton(1002, this, this, "");
+    mBoardChatButton->Resize(913, 84, 54, 46);
+    mBoardChatButton->mBtnNoDraw = true;
+    mBoardChatButton->mDisabled = true;
+    }
+    else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
         mBoardMenuButton->Resize(650, 550, 170, 120);
     }
 
@@ -357,6 +364,7 @@ void Board::_destructor() {
     delete mReplayControlsWidget;
     delete mBoardStoreButton;
     delete mBoardMenuButton;
+    delete mBoardChatButton;
     delete mShovelWidget;
 
     delete mAdvice;
@@ -418,6 +426,7 @@ void Board::AddedToManager(WidgetManager *theWidgetManager) {
         mParent->AddWidget(mShovelWidget);
     }
     AddWidget(mBoardMenuButton);
+    if (mBoardChatButton != nullptr) AddWidget(mBoardChatButton);
     AddWidget(mBoardStoreButton);
     AddWidget(mReplayControlsWidget);
 }
@@ -431,6 +440,7 @@ void Board::RemovedFromManager(WidgetManager *theWidgetManager) {
 
     RemoveWidget(mBoardStoreButton);
     RemoveWidget(mBoardMenuButton);
+    if (mBoardChatButton != nullptr) RemoveWidget(mBoardChatButton);
     RemoveWidget(mReplayControlsWidget);
 
 
@@ -7211,6 +7221,11 @@ void Board::UpdateButtons() {
             mBoardMenuButton->mDisabled = true;
         }
     }
+    if (mBoardChatButton != nullptr) {
+    bool canChat = (mApp->mGameScene == GameScenes::SCENE_PLAYING) && !gIsReplayMode && !gIsServerModeSpectator && mBoardFadeOutCounter <= 0;
+    mBoardChatButton->mBtnNoDraw = !canChat;
+    mBoardChatButton->mDisabled = !canChat;
+    }
 }
 
 
@@ -7250,6 +7265,10 @@ void Board::ButtonDepress(int theId) {
             lawnApp->mBoard->mChallenge->TreeOfWisdomOpenStore();
         }
         return;
+    }
+    else if (theId == 1002) {
+    netplay::chat::OpenInput(mApp);
+    return;
     }
 }
 
