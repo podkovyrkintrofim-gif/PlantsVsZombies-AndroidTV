@@ -54,6 +54,7 @@
 #include "PvZ/Lawn/Widget/VSSetupMenu.h"
 #include "PvZ/Misc.h"
 #include "PvZ/NetPlay.h"
+#include "PvZ/Lawn/NetplayChat.h"
 #include "PvZ/PatchList.h"
 #include "PvZ/ReplaySystem.h"
 #include "PvZ/SexyAppFramework/GamepadApp.h"
@@ -4660,17 +4661,21 @@ void Board::Draw(Sexy::Graphics *g) {
             if (gNetDelayNow == 0) {
                 pvzstl::string status = TodStringTranslate(gIsServerModeSpectator ? "[SPECTATE]" : "[VS_STATUS_IN_ROOM]");
                 TodDrawString(g, GetServerModeTransportSuffix() + std::move(status), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
+              netplay::chat::Draw(mApp, g);
             } else {
                 pvzstl::string fmt = TodStringTranslate("[VS_STATUS_IN_ROOM_MS_FMT]");
                 pvzstl::string delayText = gIsServerModeSpectator ? StrFormat("%s %dms", TodStringTranslate("[SPECTATE]").c_str(), gNetDelayNow * 10) : StrFormat(fmt.c_str(), gNetDelayNow * 10);
                 TodDrawString(g, GetServerModeTransportSuffix() + std::move(delayText), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
+              netplay::chat::Draw(mApp, g);
             }
         } else if (IsRemoteServer()) {
             if (gNetDelayNow == 0) {
                 TodDrawString(g, GetServerModeTransportSuffix() + TodStringTranslate("[VS_STATUS_HOST]"), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
+              netplay::chat::Draw(mApp, g);
             } else {
                 pvzstl::string fmt = TodStringTranslate("[VS_STATUS_HOST_MS_FMT]");
                 TodDrawString(g, GetServerModeTransportSuffix() + StrFormat(fmt.c_str(), gNetDelayNow * 10), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
+              netplay::chat::Draw(mApp, g);
             }
         }
     }
@@ -5582,6 +5587,10 @@ void Board::MouseDown(int x, int y, int theClickCount) {
     if (gIsServerModeSpectator || gIsReplayMode) {
         return;
     }
+    if (netplay::chat::HandleTouchDown(mApp, x, y)) {
+        return;
+    }
+
 
     gLocalLawnViewTouch = false;
     if (SeedChooserScreen *chooser = GetOnlineCoopLawnView(this)) {
