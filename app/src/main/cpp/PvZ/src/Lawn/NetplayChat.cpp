@@ -1,0 +1,249 @@
+#include "PvZ/Lawn/NetplayChat.h"
+
+#include "PvZ/Android/Native/BridgeApp.h"
+#include "PvZ/Android/Native/NativeApp.h"
+#include "PvZ/GlobalVariable.h"
+#include "PvZ/Lawn/Board/Board.h"
+#include "PvZ/Lawn/LawnApp.h"
+#include "PvZ/SexyAppFramework/Graphics/Font.h"
+#include "PvZ/SexyAppFramework/Graphics/Graphics.h"
+#include "PvZ/SexyAppFramework/Graphics/Image.h"
+#include "PvZ/Symbols.h"
+#include "PvZ/TodLib/Common/TodCommon.h"
+#include "PvZ/TodLib/Common/TodStringFile.h"
+
+#include <cstring>
+#include <deque>
+#include <string>
+
+using namespace Sexy;
+
+namespace {
+
+struct ChatEntry {
+    std::string sender;
+    std::string text;
+    int lifeTicks = 0;
+};
+
+constexpr int kMaxHistoryMessages = 5;
+constexpr int kMessageDisplayTicks = 800; // 8 секунд
+constexpr Rect kChatButtonRect = {815, 6, 54, 46};
+
+Image *gSpeechBubbleIcon = nullptr;
+std::deque<ChatEntry> gChatHistory;
+bool gWaitingForChatInput = false;
+int gUnreadPulseTicks = 0;
+
+bool IsChatAllowedInCurrentMode(LawnApp *app) {
+    if (app == nullptr || app->mBoard == nullptr || gIsReplayMode) {
+        return false;
+    }
+    return app->IsVSMode() || app->IsCoopMode();
+}
+
+void PushMessage(const char *sender, const char *text) {
+    if (text == nullptr || text[0] == '\0') {
+        return;
+    }
+    ChatEntry entry;
+    entry.sender = (sender != nullptr && sender[0] != '\0') ? sender : "Player";
+    entry.text = text;
+    entry.lifeTicks = kMessageDisplayTicks;
+
+    gChatHistory.push_back(std::move(entry));
+    while (gChatHistory.size() > kMaxHistoryMessages) {
+        gChatHistory.pop_front();
+    }
+    gUnreadPulseTicks = 60;
+}
+
+void ShowAndroidChatInput() {
+    Native::BridgeApp *bridgeApp = Native::BridgeApp::getSingleton();
+    if (bridgeApp == nullptr || bridgeApp->mNativeApp == nullptr) {
+        return;
+    }
+    JNIEnv *env = bridgeApp->getJNIEnv();
+    jobject view = bridgeApp->mNativeApp->getView();
+    if (env == nullptr || view == nullptr) {
+        return;
+    }
+
+    jclass viewCls = env->GetObjectClass(view);
+    jmethodID mid = env->GetMethodID(viewCls, "showTextInputDialog2", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+    if (mid != nullptr) {
+        jstring jTitle = env->NewStringUTF("Chat");
+        jstring jHint = env->NewStringUTF("Enter message...");
+        jstring jInitial = env->NewStringUTF("");
+        env->CallVoidMethod(view, mid, 0, jTitle, jHint, jInitial);
+        env->DeleteLocalRef(jTitle);
+        env->DeleteLocalRef(jHint);
+        env->DeleteLocalRef(jInitial);
+    }
+    env->DeleteLocalRef(viewCls);
+}
+
+} // namespace
+
+void netplay::chat::LoadResources(LawnApp *app) {
+    if (app == nullptr) {
+        return;
+    }
+    gSpeechBubbleIcon = app->GetImageByFileName("images/plantspeechbubble");
+    if (gSpeechBubbleIcon == nullptr) {
+        gSpeechBubbleIcon = app->GetImageByFileName("reanim/plantspeechbubble");
+    }
+}
+
+void netplay::chat::Reset() {
+    gChatHistory.clear();
+    gWaitingForChatInput = false;
+    gUnreadPulseTicks = 0;
+}
+
+void netplay::chat::OpenInput(LawnApp *app) {
+    if (!IsChatAllowedInCurrentMode(app) || gIsServerModeSpectator) {
+        return;
+    }
+    gWaitingForChatInput = true;
+    app->PlaySample(Sexy::SOUND_GRAVEBUTTON);
+    ShowAndroidChatInput();
+}
+
+void netplay::chat::SendLocalMessage(LawnApp *app, const char *text) {
+    if (app == nullptr || text == nullptr) {
+        return;
+    }
+
+    std::string msg(text);
+    while (!msg.empty() && (msg.back() == ' ' || msg.back() == '\n' || msg.back() == '\r')) {
+        msg.pop_back();
+    }
+    size_t start = 0;
+    while (start < msg.size() && msg[start] == ' ') {
+        ++start;
+    }
+    msg = msg.substr(start);
+
+    if (msg.empty()) {
+        return;
+    }
+
+    const char *myName = (app->mPlayerInfo != nullptr && app->mPlayerInfo->mName != nullptr) ? app->mPlayerInfo->mName : "Player";
+
+    PushMessage(myName, msg.c_str());
+    app->PlaySample(Sexy::SOUND_CHIME);
+
+    if (IsRemoteServer() || IsRemoteClient()) {
+        ChatMessageEvent ev{};
+        ev.type = EventType::EVENT_NETPLAY_CHAT_MESSAGE;
+        std::strncpy(ev.sender, myName, kChatMaxSenderLen - 1);
+        ev.sender[kChatMaxSenderLen - 1] = '\0';
+        std::strncpy(ev.text, msg.c_str(), kChatMaxMessageLen - 1);
+        ev.text[kChatMaxMessageLen - 1] = '\0';
+        netplay::PutEvent(ev);
+    }
+}
+
+void netplay::chat::OnNetworkEvent(const BaseEvent *event) {
+    if (event == nullptr || event->type != EventType::EVENT_NETPLAY_CHAT_MESSAGE) {
+        return;
+    }
+    if (event->size < sizeof(ChatMessageEvent)) {
+        return;
+    }
+    const auto *chatEv = static_cast<const ChatMessageEvent *>(event);
+    char safeSender[kChatMaxSenderLen]{};
+    char safeText[kChatMaxMessageLen]{};
+    std::memcpy(safeSender, chatEv->sender, kChatMaxSenderLen - 1);
+    std::memcpy(safeText, chatEv->text, kChatMaxMessageLen - 1);
+
+    PushMessage(safeSender, safeText);
+    if (gLawnApp != nullptr) {
+        gLawnApp->PlaySample(Sexy::SOUND_CHIME);
+    }
+}
+
+void netplay::chat::Update(LawnApp *app) {
+    if (gUnreadPulseTicks > 0) {
+        --gUnreadPulseTicks;
+    }
+
+    for (auto it = gChatHistory.begin(); it != gChatHistory.end();) {
+        --it->lifeTicks;
+        if (it->lifeTicks <= 0) {
+            it = gChatHistory.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    if (gWaitingForChatInput && gHasInputContent) {
+        std::string input = std::move(gInputString);
+        gInputString.clear();
+        gHasInputContent = false;
+        gHasInputContent.notify_one();
+        gWaitingForChatInput = false;
+
+        if (IsChatAllowedInCurrentMode(app)) {
+            SendLocalMessage(app, input.c_str());
+        }
+    }
+}
+
+bool netplay::chat::HandleTouchDown(LawnApp *app, int x, int y) {
+    if (!IsChatAllowedInCurrentMode(app)) {
+        return false;
+    }
+    if (kChatButtonRect.Contains(x, y)) {
+        OpenInput(app);
+        return true;
+    }
+    return false;
+}
+
+void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
+    if (!IsChatAllowedInCurrentMode(app) || g == nullptr) {
+        return;
+    }
+
+    // 1. Кнопка чата (plantspeechbubble)
+    if (!gIsServerModeSpectator) {
+        g->SetColor(Color(40, 25, 15, withDimBackground ? 215 : 175));
+        g->FillRect(kChatButtonRect);
+        g->SetColor(gUnreadPulseTicks > 0 ? Color(120, 255, 120) : Color(210, 165, 90));
+        g->DrawRect(kChatButtonRect);
+
+        if (gSpeechBubbleIcon != nullptr) {
+            Rect srcRect(0, 0, gSpeechBubbleIcon->mWidth, gSpeechBubbleIcon->mHeight);
+            Rect dstRect(kChatButtonRect.mX + 5, kChatButtonRect.mY + 4, kChatButtonRect.mWidth - 10, kChatButtonRect.mHeight - 8);
+            g->DrawImage(gSpeechBubbleIcon, dstRect, srcRect);
+        } else {
+            TodDrawString(g, "CHAT", kChatButtonRect.mX + kChatButtonRect.mWidth / 2, kChatButtonRect.mY + 30, FONT_DWARVENTODCRAFT18, Color(255, 240, 180), DS_ALIGN_CENTER);
+        }
+    }
+
+    // 2. Список сообщений
+    if (gChatHistory.empty()) {
+        return;
+    }
+
+    Font *chatFont = addonFonts.JN_BOBO_HEI20 != nullptr ? static_cast<Font *>(addonFonts.JN_BOBO_HEI20) : FONT_HOUSEOFTERROR16;
+    const int startX = 24;
+    int currentY = 560;
+    const int lineHeight = 28;
+
+    for (auto it = gChatHistory.rbegin(); it != gChatHistory.rend(); ++it) {
+        const int alpha = it->lifeTicks < 100 ? (it->lifeTicks * 255 / 100) : 255;
+        pvzstl::string line = StrFormat("[%s]: %s", it->sender.c_str(), it->text.c_str());
+
+        int textW = chatFont->GetVTable()->StringWidth(chatFont, line);
+        g->SetColor(Color(15, 15, 15, alpha * (withDimBackground ? 210 : 165) / 255));
+        g->FillRect(Rect(startX - 6, currentY - 20, textW + 12, lineHeight - 2));
+
+        TodDrawString(g, line, startX + 1, currentY + 1, chatFont, Color(0, 0, 0, alpha), DS_ALIGN_LEFT);
+        TodDrawString(g, line, startX, currentY, chatFont, Color(255, 245, 190, alpha), DS_ALIGN_LEFT);
+
+        currentY -= lineHeight;
+    }
+}
