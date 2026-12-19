@@ -54,6 +54,8 @@ enum EventType : uint8_t {
 
     EVENT_PING, // 双方都会发PING
     EVENT_PONG, // 双方都会回PONG
+    EVENT_NETPLAY_CHAT_MESSAGE, // <-- ДОБАВИТЬ ЭТУ СТРОКУ
+
     /************************************************************/
     EVENT_SERVER_WAITFORSECONDPALYER_VERSION_CHECK,
 
