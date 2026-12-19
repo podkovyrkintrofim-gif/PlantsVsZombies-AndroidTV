@@ -39,6 +39,7 @@
 #include "PvZ/Lawn/Widget/VSResultsMenu.h"
 #include "PvZ/Lawn/Widget/VSSetupMenu.h"
 #include "PvZ/NetPlay.h"
+#include "PvZ/Lawn/NetplayChat.h"
 #include "PvZ/RelayReconnect.h"
 #include "PvZ/ReplaySystem.h"
 #include "PvZ/STL/string.h"
@@ -381,6 +382,7 @@ void LawnApp::LoadAddonImages() {
 
     int addonImagesNum = (sizeof(AddonImages) / sizeof(Sexy::Image *));
     mCompletedLoadingThreadTasks += 9 * addonImagesNum;
+    netplay::chat::LoadResources(this);
 
     // for (int i = 0; i < addonImagesNum; ++i) {
     // if (*((Sexy::Image **) ((char *) &AddonImages + i * sizeof(Sexy::Image *))) == NULL){
@@ -491,6 +493,7 @@ void LawnApp::ClearSecondPlayer() {
         gUdpBroadcastSocket = -1;
     }
     ResetNetDelayState();
+    netplay::chat::Reset();
     clientRecvBuffer.clear();
     serverRecvBuffer.clear();
     replay::ResetRecorder();
@@ -617,6 +620,9 @@ bool LawnApp::HandleTcpClientMessage(const std::byte *buf, size_t bufSize) {
                     gNetPingAwaitingPong = false;
                 }
             }
+       } else if (event->type == EVENT_NETPLAY_CHAT_MESSAGE) {
+    netplay::chat::OnNetworkEvent(event);
+
         } else if (event->type >= EVENT_CLIENT_BOARD_TOUCH_DOWN && event->type < NUM_EVENT_BOARD) {
             if (mBoard != nullptr && !netplay::IsSynchronizingSaveGame()) {
                 mBoard->processClientEvent(event);
@@ -742,6 +748,9 @@ bool LawnApp::HandleTcpServerMessage(const std::byte *buf, size_t bufSize) {
                     gNetPingAwaitingPong = false;
                 }
             }
+          } else if (event->type == EVENT_NETPLAY_CHAT_MESSAGE) {
+    netplay::chat::OnNetworkEvent(event);
+
         } else if (event->type >= EVENT_SERVER_CHALLENGESCREEN_SELECT_MODE && event->type < NUM_EVENT_CHALLENGESCREEN) {
             if (mChallengeScreen != nullptr) {
                 mChallengeScreen->processServerEvent(event);
@@ -1127,6 +1136,7 @@ void LawnApp::UpdateApp() {
         doKeyboardTwoPlayerDialog = false;
     }
 
+    netplay::chat::Update(this);
     old_LawnApp_UpDateApp(this);
 }
 
