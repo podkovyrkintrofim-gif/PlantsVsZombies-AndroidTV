@@ -4661,26 +4661,23 @@ void Board::Draw(Sexy::Graphics *g) {
             if (gNetDelayNow == 0) {
                 pvzstl::string status = TodStringTranslate(gIsServerModeSpectator ? "[SPECTATE]" : "[VS_STATUS_IN_ROOM]");
                 TodDrawString(g, GetServerModeTransportSuffix() + std::move(status), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
-              netplay::chat::Draw(mApp, g);
             } else {
                 pvzstl::string fmt = TodStringTranslate("[VS_STATUS_IN_ROOM_MS_FMT]");
                 pvzstl::string delayText = gIsServerModeSpectator ? StrFormat("%s %dms", TodStringTranslate("[SPECTATE]").c_str(), gNetDelayNow * 10) : StrFormat(fmt.c_str(), gNetDelayNow * 10);
                 TodDrawString(g, GetServerModeTransportSuffix() + std::move(delayText), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
-              netplay::chat::Draw(mApp, g);
             }
         } else if (IsRemoteServer()) {
             if (gNetDelayNow == 0) {
                 TodDrawString(g, GetServerModeTransportSuffix() + TodStringTranslate("[VS_STATUS_HOST]"), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
-              netplay::chat::Draw(mApp, g);
             } else {
                 pvzstl::string fmt = TodStringTranslate("[VS_STATUS_HOST_MS_FMT]");
                 TodDrawString(g, GetServerModeTransportSuffix() + StrFormat(fmt.c_str(), gNetDelayNow * 10), 400, -20, Sexy::FONT_DWARVENTODCRAFT18, aColor, DS_ALIGN_CENTER);
-              netplay::chat::Draw(mApp, g);
             }
         }
     }
-}
 
+    netplay::chat::Draw(mApp, g);
+}
 
 void Board::PauseFromSecondPlayer(bool thePause) {
     if (mPaused == thePause)
