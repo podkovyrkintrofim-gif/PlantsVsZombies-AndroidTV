@@ -28,7 +28,9 @@ struct ChatEntry {
 
 constexpr int kMaxHistoryMessages = 5;
 constexpr int kMessageDisplayTicks = 800;
-constexpr Rect kChatButtonRect = {815, 6, 54, 46};
+// Кнопка MENU находится на {880, -3, 120, 80} (нижний край Y = 77).
+// Ставим кнопку чата сразу под MENU на Y = 84, чтобы их хитбоксы не пересекались.
+constexpr Rect kChatButtonRect = {913, 84, 54, 46};
 
 ChatEntry gChatHistory[kMaxHistoryMessages]{};
 int gChatHistoryCount = 0;
@@ -37,6 +39,9 @@ int gUnreadPulseTicks = 0;
 
 bool IsChatAllowedInCurrentMode(LawnApp *app) {
     if (app == nullptr || app->mBoard == nullptr || gIsReplayMode) {
+        return false;
+    }
+    if (app->mGameScene != GameScenes::SCENE_PLAYING) {
         return false;
     }
     return app->IsVSMode() || app->IsCoopMode();
@@ -81,7 +86,7 @@ void ShowAndroidChatInput() {
     }
     jmethodID mid = env->GetMethodID(viewCls, "showTextInputDialog2", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
     if (env->ExceptionCheck()) {
-        env->ExceptionClear(); // NoSuchMethodError не должен убивать процесс
+        env->ExceptionClear();
         mid = nullptr;
     }
     if (mid != nullptr) {
