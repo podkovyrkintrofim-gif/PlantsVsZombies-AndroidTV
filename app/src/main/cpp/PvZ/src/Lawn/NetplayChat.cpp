@@ -4,6 +4,7 @@
 #include "PvZ/Android/Native/NativeApp.h"
 #include "PvZ/GlobalVariable.h"
 #include "PvZ/Lawn/Board/Board.h"
+#include "PvZ/Lawn/Common/Resources.h"
 #include "PvZ/Lawn/LawnApp.h"
 #include "PvZ/SexyAppFramework/Graphics/Font.h"
 #include "PvZ/SexyAppFramework/Graphics/Graphics.h"
@@ -29,8 +30,6 @@ constexpr int kMaxHistoryMessages = 5;
 constexpr int kMessageDisplayTicks = 800;
 constexpr Rect kChatButtonRect = {815, 6, 54, 46};
 
-Image *gSpeechBubbleIcon = nullptr;
-bool gTriedLoadIcon = false;
 ChatEntry gChatHistory[kMaxHistoryMessages]{};
 int gChatHistoryCount = 0;
 bool gWaitingForChatInput = false;
@@ -87,18 +86,6 @@ void ShowAndroidChatInput() {
         env->DeleteLocalRef(jInitial);
     }
     env->DeleteLocalRef(viewCls);
-}
-
-Image *GetChatIcon(LawnApp *app) {
-    if (!gTriedLoadIcon && app != nullptr) {
-        gTriedLoadIcon = true;
-        // Используем GetImage(..., false) — без принудительной загрузки из диска, чтобы не крашить при отсутствии файла
-        gSpeechBubbleIcon = app->GetImage("reanim/plantspeechbubble", false);
-        if (gSpeechBubbleIcon == nullptr) {
-            gSpeechBubbleIcon = app->GetImage("images/plantspeechbubble", false);
-        }
-    }
-    return gSpeechBubbleIcon;
 }
 
 } // namespace
@@ -224,14 +211,14 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         return;
     }
 
-    // 1. Кнопка чата
+    // 1. Кнопка чата (встроенная иконка Sexy::IMAGE_PLANTSPEECHBUBBLE)
     if (!gIsServerModeSpectator) {
         g->SetColor(Color(40, 25, 15, withDimBackground ? 215 : 175));
         g->FillRect(kChatButtonRect);
         g->SetColor(gUnreadPulseTicks > 0 ? Color(120, 255, 120) : Color(210, 165, 90));
         g->DrawRect(kChatButtonRect);
 
-        Image *icon = GetChatIcon(app);
+        Image *icon = Sexy::IMAGE_PLANTSPEECHBUBBLE;
         if (icon != nullptr) {
             Rect srcRect(0, 0, icon->mWidth, icon->mHeight);
             Rect dstRect(kChatButtonRect.mX + 5, kChatButtonRect.mY + 4, kChatButtonRect.mWidth - 10, kChatButtonRect.mHeight - 8);
