@@ -321,18 +321,20 @@ void Board::_constructor(LawnApp *theApp) {
     mBoardMenuButton->Resize(705, -3, 120, 80);
     mBoardMenuButton->mBtnNoDraw = true;
     mBoardMenuButton->mDisabled = true;
-    if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
+        if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
         mBoardMenuButton->Resize(880, -3, 120, 80);
-    } 
-    if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
-    mBoardChatButton = MakeButton(1002, this, this, "");
-    mBoardChatButton->Resize(913, 84, 54, 46);
-    mBoardChatButton->mBtnNoDraw = true;
-    mBoardChatButton->mDisabled = true;
-    }
-    else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
+        mBoardChatButton = MakeButton(1002, this, this, "");
+        mBoardChatButton->Resize(913 + 240, 84 + 60, 54, 46);
+        mBoardChatButton->mButtonImage = Sexy::IMAGE_BLANK;
+        mBoardChatButton->mDownImage = Sexy::IMAGE_BLANK;
+        mBoardChatButton->mOverImage = Sexy::IMAGE_BLANK;
+        mBoardChatButton->mDisabledImage = Sexy::IMAGE_BLANK;
+        mBoardChatButton->mBtnNoDraw = true;
+        mBoardChatButton->mDisabled = true;
+    } else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
         mBoardMenuButton->Resize(650, 550, 170, 120);
     }
+
 
     if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
         mBoardStoreButton = MakeButton(1001, this, this, "[START_ONSLAUGHT]");
@@ -442,7 +444,6 @@ if (mBoardChatButton != nullptr && mBoardChatButton->mParent != nullptr) {
 }
 RemoveWidget(mBoardStoreButton);
 RemoveWidget(mBoardMenuButton);
-    if (mBoardChatButton != nullptr) RemoveWidget(mBoardChatButton);
     RemoveWidget(mReplayControlsWidget);
 
 
