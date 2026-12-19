@@ -31,6 +31,7 @@ constexpr int kMessageDisplayTicks = 800; // 8 секунд
 constexpr Rect kChatButtonRect = {815, 6, 54, 46};
 
 Image *gSpeechBubbleIcon = nullptr;
+bool gTriedLoadIcon = false;
 std::deque<ChatEntry> gChatHistory;
 bool gWaitingForChatInput = false;
 int gUnreadPulseTicks = 0;
@@ -83,16 +84,22 @@ void ShowAndroidChatInput() {
     env->DeleteLocalRef(viewCls);
 }
 
+Image *GetChatIcon(LawnApp *app) {
+    if (!gTriedLoadIcon && app != nullptr) {
+        gTriedLoadIcon = true;
+        // Пробуем стандартный путь; если файла нет — безопасно откатываемся на текстовую кнопку
+        gSpeechBubbleIcon = app->GetImage("images/plantspeechbubble", false);
+    }
+    return gSpeechBubbleIcon;
+}
+
 } // namespace
 
 void netplay::chat::LoadResources(LawnApp *app) {
-    if (app == nullptr) {
-        return;
-    }
-    gSpeechBubbleIcon = app->GetImageByFileName("images/plantspeechbubble");
-    if (gSpeechBubbleIcon == nullptr) {
-        gSpeechBubbleIcon = app->GetImageByFileName("reanim/plantspeechbubble");
-    }
+    (void)app;
+    // Не грузим текстуры в фоновом LoadingThreadProc во избежание краша при отсутствии файла
+    gSpeechBubbleIcon = nullptr;
+    gTriedLoadIcon = false;
 }
 
 void netplay::chat::Reset() {
@@ -207,17 +214,18 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         return;
     }
 
-    // 1. Кнопка чата (plantspeechbubble)
+    // 1. Кнопка чата
     if (!gIsServerModeSpectator) {
         g->SetColor(Color(40, 25, 15, withDimBackground ? 215 : 175));
         g->FillRect(kChatButtonRect);
         g->SetColor(gUnreadPulseTicks > 0 ? Color(120, 255, 120) : Color(210, 165, 90));
         g->DrawRect(kChatButtonRect);
 
-        if (gSpeechBubbleIcon != nullptr) {
-            Rect srcRect(0, 0, gSpeechBubbleIcon->mWidth, gSpeechBubbleIcon->mHeight);
+        Image *icon = GetChatIcon(app);
+        if (icon != nullptr) {
+            Rect srcRect(0, 0, icon->mWidth, icon->mHeight);
             Rect dstRect(kChatButtonRect.mX + 5, kChatButtonRect.mY + 4, kChatButtonRect.mWidth - 10, kChatButtonRect.mHeight - 8);
-            g->DrawImage(gSpeechBubbleIcon, dstRect, srcRect);
+            g->DrawImage(icon, dstRect, srcRect);
         } else {
             TodDrawString(g, "CHAT", kChatButtonRect.mX + kChatButtonRect.mWidth / 2, kChatButtonRect.mY + 30, FONT_DWARVENTODCRAFT18, Color(255, 240, 180), DS_ALIGN_CENTER);
         }
@@ -247,3 +255,4 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         currentY -= lineHeight;
     }
 }
+
