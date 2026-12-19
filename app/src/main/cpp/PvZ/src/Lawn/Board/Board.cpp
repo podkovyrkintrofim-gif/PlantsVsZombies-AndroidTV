@@ -423,23 +423,25 @@ void Board::AddedToManager(WidgetManager *theWidgetManager) {
     old_Board_AddedToManager(this, theWidgetManager);
 
     if (mShovelWidget != nullptr && mParent != nullptr) {
-        mParent->AddWidget(mShovelWidget);
-    }
-    AddWidget(mBoardMenuButton);
-    if (mBoardChatButton != nullptr) AddWidget(mBoardChatButton);
-    AddWidget(mBoardStoreButton);
-    AddWidget(mReplayControlsWidget);
+    mParent->AddWidget(mShovelWidget);
+}
+if (mBoardChatButton != nullptr && mParent != nullptr) {
+    mParent->AddWidget(mBoardChatButton);
+}
+AddWidget(mBoardMenuButton);
+AddWidget(mBoardStoreButton);
+AddWidget(mReplayControlsWidget);
 }
 
 void Board::RemovedFromManager(WidgetManager *theWidgetManager) {
-    if (mShovelWidget != nullptr) {
-        if (mShovelWidget->mParent != nullptr) {
-            mShovelWidget->mParent->RemoveWidget(mShovelWidget);
-        }
-    }
-
-    RemoveWidget(mBoardStoreButton);
-    RemoveWidget(mBoardMenuButton);
+    if (mShovelWidget != nullptr && mShovelWidget->mParent != nullptr) {
+    mShovelWidget->mParent->RemoveWidget(mShovelWidget);
+}
+if (mBoardChatButton != nullptr && mBoardChatButton->mParent != nullptr) {
+    mBoardChatButton->mParent->RemoveWidget(mBoardChatButton);
+}
+RemoveWidget(mBoardStoreButton);
+RemoveWidget(mBoardMenuButton);
     if (mBoardChatButton != nullptr) RemoveWidget(mBoardChatButton);
     RemoveWidget(mReplayControlsWidget);
 
