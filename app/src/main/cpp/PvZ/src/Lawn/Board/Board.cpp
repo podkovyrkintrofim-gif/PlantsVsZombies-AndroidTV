@@ -46,6 +46,7 @@
 #include "PvZ/Lawn/System/SaveGame.h"
 #include "PvZ/Lawn/VSActionSystem.h"
 #include "PvZ/Lawn/Widget/ChallengeScreen.h"
+#include "PvZ/Lawn/Widget/ChatRedirectWidget.h"
 #include "PvZ/Lawn/Widget/GameButton.h"
 #include "PvZ/Lawn/Widget/ReplayControlsWidget.h"
 #include "PvZ/Lawn/Widget/SeedChooserScreen.h"
@@ -321,16 +322,10 @@ void Board::_constructor(LawnApp *theApp) {
     mBoardMenuButton->Resize(705, -3, 120, 80);
     mBoardMenuButton->mBtnNoDraw = true;
     mBoardMenuButton->mDisabled = true;
-            if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
+    if (theApp->IsCoopMode() || theApp->mGameMode == GameMode::GAMEMODE_MP_VS) {
         mBoardMenuButton->Resize(880, -3, 120, 80);
-        mBoardChatButton = MakeButton(1002, this, this, "");
-        mBoardChatButton->Resize(913, 84, 54, 46);
-        mBoardChatButton->mButtonImage = Sexy::IMAGE_BLANK;
-        mBoardChatButton->mDownImage = Sexy::IMAGE_BLANK;
-        mBoardChatButton->mOverImage = Sexy::IMAGE_BLANK;
-        mBoardChatButton->mDisabledImage = Sexy::IMAGE_BLANK;
-        mBoardChatButton->mBtnNoDraw = true;
-        mBoardChatButton->mDisabled = true;
+        mChatWidget = new ChatRedirectWidget(this);
+        mChatWidget->Resize(913, 84, 54, 46);
     } else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
         mBoardMenuButton->Resize(650, 550, 170, 120);
     }
@@ -354,12 +349,6 @@ void Board::_constructor(LawnApp *theApp) {
         mShovelWidget = new ShovelRedirectWidget(this);
         mShovelWidget->Resize(gTouchVSShovelRect.mX, gTouchVSShovelRect.mY, gTouchVSShovelRect.mWidth, gTouchVSShovelRect.mHeight);
     }
-      if (mBoardChatButton != nullptr) {
-        bool canChat = (mApp->mGameScene == GameScenes::SCENE_PLAYING) && !gIsReplayMode && !gIsServerModeSpectator && mBoardFadeOutCounter <= 0;
-        mBoardChatButton->mBtnNoDraw = !canChat;
-        mBoardChatButton->mDisabled = !canChat;
-    }
-
     mReplayControlsWidget = new ReplayControlsWidget(this);
 }
 
@@ -371,7 +360,7 @@ void Board::_destructor() {
     delete mReplayControlsWidget;
     delete mBoardStoreButton;
     delete mBoardMenuButton;
-    delete mBoardChatButton;
+    delete mChatWidget;
     delete mShovelWidget;
 
     delete mAdvice;
@@ -432,9 +421,11 @@ void Board::AddedToManager(WidgetManager *theWidgetManager) {
     if (mShovelWidget != nullptr && mParent != nullptr) {
     mParent->AddWidget(mShovelWidget);
 }
-// The chat icon is drawn by netplay::chat::Draw and hit-tested in Board::MouseDown.
-// Do not attach the blank GameButton as a sibling widget: it overlays the icon
-// and intercepts taps before the board's chat hit-test can handle them.
+if (mChatWidget != nullptr && mParent != nullptr) {
+    // Like the VS shovel redirect, this transparent widget receives touches in
+    // the HUD area outside the Board's own hit-test surface.
+    mParent->AddWidget(mChatWidget);
+}
 AddWidget(mBoardMenuButton);
 AddWidget(mBoardStoreButton);
 AddWidget(mReplayControlsWidget);
@@ -446,6 +437,9 @@ void Board::RemovedFromManager(WidgetManager *theWidgetManager) {
 }
 RemoveWidget(mBoardStoreButton);
 RemoveWidget(mBoardMenuButton);
+    if (mChatWidget != nullptr && mChatWidget->mParent != nullptr) {
+        mChatWidget->mParent->RemoveWidget(mChatWidget);
+    }
     RemoveWidget(mReplayControlsWidget);
 
 
@@ -7225,11 +7219,6 @@ void Board::UpdateButtons() {
             mBoardMenuButton->mBtnNoDraw = true;
             mBoardMenuButton->mDisabled = true;
         }
-    }
-        if (mBoardChatButton != nullptr) {
-        bool canChat = (mApp->mGameScene == GameScenes::SCENE_PLAYING) && !gIsReplayMode && !gIsServerModeSpectator && mBoardFadeOutCounter <= 0;
-        mBoardChatButton->mBtnNoDraw = !canChat;
-        mBoardChatButton->mDisabled = !canChat;
     }
 }
 
