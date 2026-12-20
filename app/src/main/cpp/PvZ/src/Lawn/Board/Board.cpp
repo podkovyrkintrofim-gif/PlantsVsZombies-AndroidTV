@@ -432,9 +432,9 @@ void Board::AddedToManager(WidgetManager *theWidgetManager) {
     if (mShovelWidget != nullptr && mParent != nullptr) {
     mParent->AddWidget(mShovelWidget);
 }
-if (mBoardChatButton != nullptr && mParent != nullptr) {
-    mParent->AddWidget(mBoardChatButton);
-}
+// The chat icon is drawn by netplay::chat::Draw and hit-tested in Board::MouseDown.
+// Do not attach the blank GameButton as a sibling widget: it overlays the icon
+// and intercepts taps before the board's chat hit-test can handle them.
 AddWidget(mBoardMenuButton);
 AddWidget(mBoardStoreButton);
 AddWidget(mReplayControlsWidget);
@@ -443,9 +443,6 @@ AddWidget(mReplayControlsWidget);
 void Board::RemovedFromManager(WidgetManager *theWidgetManager) {
     if (mShovelWidget != nullptr && mShovelWidget->mParent != nullptr) {
     mShovelWidget->mParent->RemoveWidget(mShovelWidget);
-}
-if (mBoardChatButton != nullptr && mBoardChatButton->mParent != nullptr) {
-    mBoardChatButton->mParent->RemoveWidget(mBoardChatButton);
 }
 RemoveWidget(mBoardStoreButton);
 RemoveWidget(mBoardMenuButton);
