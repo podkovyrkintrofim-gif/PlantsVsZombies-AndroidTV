@@ -625,7 +625,7 @@ bool LawnApp::HandleTcpClientMessage(const std::byte *buf, size_t bufSize) {
             // chat events are not automatically echoed by the board event handler.
             netplay::chat::OnNetworkEvent(event);
             if (event->size >= sizeof(ChatMessageEvent)) {
-                const auto chatEvent = *static_cast<const ChatMessageEvent *>(event);
+                auto chatEvent = *static_cast<const ChatMessageEvent *>(event);
                 netplay::PutEvent(chatEvent);
             }
 
