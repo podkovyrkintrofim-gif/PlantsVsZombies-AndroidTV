@@ -619,8 +619,15 @@ bool LawnApp::HandleTcpClientMessage(const std::byte *buf, size_t bufSize) {
                     gNetPingAwaitingPong = false;
                 }
             }
-       } else if (event->type == EVENT_NETPLAY_CHAT_MESSAGE) {
-    netplay::chat::OnNetworkEvent(event);
+        } else if (event->type == EVENT_NETPLAY_CHAT_MESSAGE) {
+            // This path receives events from the remote client on the host.
+            // Display locally, then relay to the client; unlike gameplay actions,
+            // chat events are not automatically echoed by the board event handler.
+            netplay::chat::OnNetworkEvent(event);
+            if (event->size >= sizeof(ChatMessageEvent)) {
+                const auto chatEvent = *static_cast<const ChatMessageEvent *>(event);
+                netplay::PutEvent(chatEvent);
+            }
 
         } else if (event->type >= EVENT_CLIENT_BOARD_TOUCH_DOWN && event->type < NUM_EVENT_BOARD) {
             if (mBoard != nullptr && !netplay::IsSynchronizingSaveGame()) {
