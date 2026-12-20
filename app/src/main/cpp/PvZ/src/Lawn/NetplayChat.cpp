@@ -266,8 +266,16 @@ void netplay::chat::Draw(LawnApp *app, Graphics *g, bool withDimBackground) {
         g->SetColor(Color(15, 15, 15, alpha * (withDimBackground ? 210 : 165) / 255));
         g->FillRect(Rect(startX - 6, currentY - 20, textW + 12, lineHeight - 2));
 
-        TodDrawString(g, line, startX + 1, currentY + 1, chatFont, Color(0, 0, 0, alpha), DS_ALIGN_LEFT);
-        TodDrawString(g, line, startX, currentY, chatFont, Color(255, 245, 190, alpha), DS_ALIGN_LEFT);
+        // This contains a player-controlled nickname in square brackets. Use
+        // Graphics::DrawString directly so TodDrawString does not treat [name]
+        // as a localization key (which rendered it as <Missing name>).
+        g->PushState();
+        g->SetFont(chatFont);
+        g->SetColor(Color(0, 0, 0, alpha));
+        g->DrawString(line, startX + 1, currentY + 1);
+        g->SetColor(Color(255, 245, 190, alpha));
+        g->DrawString(line, startX, currentY);
+        g->PopState();
 
         currentY -= lineHeight;
     }
