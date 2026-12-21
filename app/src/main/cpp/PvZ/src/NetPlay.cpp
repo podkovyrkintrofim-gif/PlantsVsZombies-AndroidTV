@@ -85,8 +85,11 @@ void netplay::detail::PutEventData(const std::byte *data, std::size_t n) {
             return;
     }
     sendBuffer.append_range(std::views::counted(data, n));
-    const std::uint32_t replayTick = static_cast<std::uint32_t>(gLawnApp->mAppCounter);
-    replay::RecordPacket(ReplayPacketDir::Outbound, data, n, replayTick);
+    const bool isVoiceFrame = n >= sizeof(BaseEvent) && std::to_integer<uint8_t>(data[0]) == EVENT_NETPLAY_VOICE_FRAME;
+    if (!isVoiceFrame) {
+        const std::uint32_t replayTick = static_cast<std::uint32_t>(gLawnApp->mAppCounter);
+        replay::RecordPacket(ReplayPacketDir::Outbound, data, n, replayTick);
+    }
 }
 
 bool netplay::FlushSendBuffer(int socket) {
