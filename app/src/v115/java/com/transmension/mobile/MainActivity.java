@@ -36,8 +36,27 @@ public class MainActivity extends NativeActivity {
     }
 
 
+    public void beginVoicePtt() {
+        VoiceChatAudio.beginPushToTalk(this);
+    }
+
+    public void endVoicePtt() {
+        VoiceChatAudio.endPushToTalk(this);
+    }
+
+    public void enqueueVoicePcmFrame(short[] samples) {
+        VoiceChatAudio.enqueuePlayback(this, samples);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        VoiceChatAudio.onPermissionResult(this, requestCode, grantResults);
+    }
+
     @Override // com.transmension.mobile.NativeActivity, android.app.Activity
     public void onDestroy() {
+        VoiceChatAudio.stopAll();
         if (this.mInputManager != null) {
             this.mInputManager.onDestroy();
         }
@@ -78,6 +97,7 @@ public class MainActivity extends NativeActivity {
 
     @Override // com.transmension.mobile.NativeActivity, android.app.Activity
     public void onStop() {
+        VoiceChatAudio.stopAll();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 //        NotificationManager manager = getAppNotificationManager();
 //        if (manager != null) {
