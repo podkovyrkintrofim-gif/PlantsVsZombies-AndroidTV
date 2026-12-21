@@ -40,6 +40,7 @@
 #include "PvZ/Lawn/Widget/VSSetupMenu.h"
 #include "PvZ/NetPlay.h"
 #include "PvZ/Lawn/NetplayChat.h"
+#include "PvZ/Lawn/NetplayVoice.h"
 #include "PvZ/RelayReconnect.h"
 #include "PvZ/ReplaySystem.h"
 #include "PvZ/STL/string.h"
@@ -493,6 +494,7 @@ void LawnApp::ClearSecondPlayer() {
     }
     ResetNetDelayState();
     netplay::chat::Reset();
+    netplay::voice::Reset();
     clientRecvBuffer.clear();
     serverRecvBuffer.clear();
     replay::ResetRecorder();
@@ -592,7 +594,9 @@ bool LawnApp::HandleTcpClientMessage(const std::byte *buf, size_t bufSize) {
         static_assert(std::size(alignedBuf) <= UINT8_MAX, "'alignedBuf' is too big, please use dynamically allocating");
 
         BaseEvent *event = netplay::GetEvent(alignedBuf, clientRecvPtr);
-        replay::RecordPacket(ReplayPacketDir::InboundClient, clientRecvPtr, event->size, static_cast<std::uint32_t>(mAppCounter));
+        if (event->type != EVENT_NETPLAY_VOICE_FRAME) {
+            replay::RecordPacket(ReplayPacketDir::InboundClient, clientRecvPtr, event->size, static_cast<std::uint32_t>(mAppCounter));
+        }
         // LOG_DEBUG("event.type = {}", int(event->type));
 
         if (netplay::reconnect::HandleEvent(this, event) || (netplay::reconnect::IsFrozen() && event->type < EVENT_RELAY_SPECTATE_SNAPSHOT_REQUEST)) {
@@ -627,6 +631,13 @@ bool LawnApp::HandleTcpClientMessage(const std::byte *buf, size_t bufSize) {
             if (event->size >= sizeof(ChatMessageEvent)) {
                 auto chatEvent = *static_cast<const ChatMessageEvent *>(event);
                 netplay::PutEvent(chatEvent);
+            }
+        } else if (event->type == EVENT_NETPLAY_VOICE_FRAME) {
+            // The host relays the guest's voice frame over the existing game stream.
+            netplay::voice::OnNetworkEvent(event);
+            if (event->size == sizeof(VoiceFrameEvent)) {
+                auto voiceEvent = *static_cast<const VoiceFrameEvent *>(event);
+                netplay::PutEvent(voiceEvent);
             }
 
         } else if (event->type >= EVENT_CLIENT_BOARD_TOUCH_DOWN && event->type < NUM_EVENT_BOARD) {
@@ -681,7 +692,9 @@ bool LawnApp::HandleTcpServerMessage(const std::byte *buf, size_t bufSize) {
         static_assert(std::size(alignedBuf) <= UINT8_MAX, "'alignedBuf' is too big, please use dynamically allocating");
 
         BaseEvent *event = netplay::GetEvent(alignedBuf, serverRecvPtr);
-        replay::RecordPacket(ReplayPacketDir::InboundServer, serverRecvPtr, event->size, static_cast<std::uint32_t>(mAppCounter));
+        if (event->type != EVENT_NETPLAY_VOICE_FRAME) {
+            replay::RecordPacket(ReplayPacketDir::InboundServer, serverRecvPtr, event->size, static_cast<std::uint32_t>(mAppCounter));
+        }
         // LOG_DEBUG("event.type = {}", int(event->type));
 
         if (replay::HandleHistoryEvent(event, true)) {
@@ -756,6 +769,9 @@ bool LawnApp::HandleTcpServerMessage(const std::byte *buf, size_t bufSize) {
             }
           } else if (event->type == EVENT_NETPLAY_CHAT_MESSAGE) {
     netplay::chat::OnNetworkEvent(event);
+
+        } else if (event->type == EVENT_NETPLAY_VOICE_FRAME) {
+            netplay::voice::OnNetworkEvent(event);
 
         } else if (event->type >= EVENT_SERVER_CHALLENGESCREEN_SELECT_MODE && event->type < NUM_EVENT_CHALLENGESCREEN) {
             if (mChallengeScreen != nullptr) {
