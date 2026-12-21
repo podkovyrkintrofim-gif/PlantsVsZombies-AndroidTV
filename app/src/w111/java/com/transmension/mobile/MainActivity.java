@@ -19,6 +19,7 @@
 
 package com.transmension.mobile;
 
+import android.os.Build;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -35,8 +36,27 @@ public class MainActivity extends NativeActivity {
     }
 
 
+    public void beginVoicePtt() {
+        VoiceChatAudio.beginPushToTalk(this);
+    }
+
+    public void endVoicePtt() {
+        VoiceChatAudio.endPushToTalk(this);
+    }
+
+    public void enqueueVoicePcmFrame(short[] samples) {
+        VoiceChatAudio.enqueuePlayback(this, samples);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        VoiceChatAudio.onPermissionResult(this, requestCode, grantResults);
+    }
+
     @Override // com.transmension.mobile.NativeActivity, android.app.Activity
     public void onDestroy() {
+        VoiceChatAudio.stopAll();
         if (this.mInputManager != null) {
             this.mInputManager.onDestroy();
         }
@@ -46,12 +66,65 @@ public class MainActivity extends NativeActivity {
     @Override // com.transmension.mobile.NativeActivity, android.app.Activity
     public void onStart() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+//        NotificationManager manager = getAppNotificationManager();
+//        if (manager != null) {
+//            manager.onStart();
+//        }
+//        if (this.mSocialManager != null) {
+//            this.mSocialManager.onStart();
+//        }
+//        this.mExtensionManager.onStart();
+//        if (this.mInputManager != null) {
+//            this.mInputManager.onStart();
+//        }
+//        if (this.mGameCenter != null) {
+//            this.mGameCenter.onStart();
+//        }
+//        if (this.mShareManager != null) {
+//            this.mShareManager.onStart();
+//        }
+//        if (this.mNotificationManager != null && this.mNotificationManager != manager) {
+//            this.mNotificationManager.onStart();
+//        }
+//        if (this.mAudioRecorder != null) {
+//            this.mAudioRecorder.onStart();
+//        }
+//        if (this.mUpdateManager != null) {
+//            this.mUpdateManager.onStart();
+//        }
         super.onStart();
     }
 
     @Override // com.transmension.mobile.NativeActivity, android.app.Activity
     public void onStop() {
+        VoiceChatAudio.stopAll();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+//        NotificationManager manager = getAppNotificationManager();
+//        if (manager != null) {
+//            manager.onStop();
+//        }
+//        if (this.mSocialManager != null) {
+//            this.mSocialManager.onStop();
+//        }
+//        this.mExtensionManager.onStop();
+//        if (this.mInputManager != null) {
+//            this.mInputManager.onStop();
+//        }
+//        if (this.mGameCenter != null) {
+//            this.mGameCenter.onStop();
+//        }
+//        if (this.mShareManager != null) {
+//            this.mShareManager.onStop();
+//        }
+//        if (this.mNotificationManager != null && this.mNotificationManager != manager) {
+//            this.mNotificationManager.onStop();
+//        }
+//        if (this.mAudioRecorder != null) {
+//            this.mAudioRecorder.onStop();
+//        }
+//        if (this.mUpdateManager != null) {
+//            this.mUpdateManager.onStop();
+//        }
         super.onStop();
     }
 
