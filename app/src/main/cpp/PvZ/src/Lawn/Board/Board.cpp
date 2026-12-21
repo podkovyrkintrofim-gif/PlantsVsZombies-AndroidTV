@@ -53,6 +53,8 @@
 #include "PvZ/Lawn/Widget/ShovelRedirectWidget.h"
 #include "PvZ/Lawn/Widget/VSResultsMenu.h"
 #include "PvZ/Lawn/Widget/VSSetupMenu.h"
+#include "PvZ/Lawn/Widget/VoiceChatWidget.h"
+#include "PvZ/Lawn/NetplayVoice.h"
 #include "PvZ/Misc.h"
 #include "PvZ/NetPlay.h"
 #include "PvZ/Lawn/NetplayChat.h"
@@ -326,6 +328,8 @@ void Board::_constructor(LawnApp *theApp) {
         mBoardMenuButton->Resize(880, -3, 120, 80);
         mChatWidget = new ChatRedirectWidget(this);
         mChatWidget->Resize(913, 84, 54, 46);
+        mVoiceChatWidget = new VoiceChatWidget(this);
+        mVoiceChatWidget->Resize(850, 84, 54, 76);
     } else if (theApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || theApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
         mBoardMenuButton->Resize(650, 550, 170, 120);
     }
@@ -361,6 +365,7 @@ void Board::_destructor() {
     delete mBoardStoreButton;
     delete mBoardMenuButton;
     delete mChatWidget;
+    delete mVoiceChatWidget;
     delete mShovelWidget;
 
     delete mAdvice;
@@ -426,6 +431,9 @@ if (mChatWidget != nullptr && mParent != nullptr) {
     // the HUD area outside the Board's own hit-test surface.
     mParent->AddWidget(mChatWidget);
 }
+if (mVoiceChatWidget != nullptr && mParent != nullptr) {
+    mParent->AddWidget(mVoiceChatWidget);
+}
 AddWidget(mBoardMenuButton);
 AddWidget(mBoardStoreButton);
 AddWidget(mReplayControlsWidget);
@@ -440,6 +448,10 @@ RemoveWidget(mBoardMenuButton);
     if (mChatWidget != nullptr && mChatWidget->mParent != nullptr) {
         mChatWidget->mParent->RemoveWidget(mChatWidget);
     }
+    if (mVoiceChatWidget != nullptr && mVoiceChatWidget->mParent != nullptr) {
+        mVoiceChatWidget->mParent->RemoveWidget(mVoiceChatWidget);
+    }
+    netplay::voice::EndPushToTalk();
     RemoveWidget(mReplayControlsWidget);
 
 
@@ -4335,6 +4347,7 @@ void Board::Update() {
     old_Board_Update(this);
     vsai::Update(this);
     netplay::chat::Update(mApp);
+    netplay::voice::Update(mApp);
 }
 
 int Board::GetNumWavesPerFlag() const {
@@ -4687,6 +4700,7 @@ void Board::Draw(Sexy::Graphics *g) {
     }
 
     netplay::chat::Draw(mApp, g);
+    netplay::voice::Draw(mApp, g);
 }
 
 void Board::PauseFromSecondPlayer(bool thePause) {
