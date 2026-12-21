@@ -285,12 +285,21 @@ enum EventType : uint8_t {
     EVENT_RECONNECT_SNAPSHOT_BEGIN,
     EVENT_RECONNECT_SNAPSHOT_CHUNK,
     EVENT_RECONNECT_SNAPSHOT_END,
-    EVENT_NETPLAY_CHAT_MESSAGE
+    EVENT_NETPLAY_CHAT_MESSAGE,
+    EVENT_NETPLAY_VOICE_FRAME
 };
 
 struct BaseEvent {
     EventType type;
     uint8_t size;
+};
+
+inline constexpr std::size_t kNetplayVoiceSamplesPerFrame = 160; // 20 ms at 8 kHz
+
+struct VoiceFrameEvent : BaseEvent {
+    uint16_t sequence;
+    uint8_t preset;
+    uint8_t mulaw[kNetplayVoiceSamplesPerFrame];
 };
 
 
