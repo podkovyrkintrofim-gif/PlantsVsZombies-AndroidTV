@@ -4344,10 +4344,11 @@ void Board::Update() {
     }
 
     UpdateButtons();
+    // Pump live voice frames each board tick so speech is streamed while held.
+    netplay::voice::Update(mApp);
     old_Board_Update(this);
     vsai::Update(this);
     netplay::chat::Update(mApp);
-    netplay::voice::Update(mApp);
 }
 
 int Board::GetNumWavesPerFlag() const {
