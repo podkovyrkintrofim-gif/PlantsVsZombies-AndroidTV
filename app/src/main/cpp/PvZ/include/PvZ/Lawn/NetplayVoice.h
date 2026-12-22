@@ -16,7 +16,8 @@ enum class VoicePreset : uint8_t {
     ROUGH_LOW = 2,
 };
 
-// Initial push-to-talk transport: 8 kHz mono G.711 mu-law, 20 ms per frame.
+// Hold-to-talk live stream: capture and transmit 8 kHz mono G.711 mu-law
+// in 20 ms frames while pressed; flush the final queued frames on release.
 void BeginPushToTalk(LawnApp *app);
 void EndPushToTalk();
 VoicePreset CyclePreset();
