@@ -49,8 +49,11 @@ void VoiceChatWidget::MouseDown(int x, int y, int theClickCount) {
     if (y >= 46 || mBoard == nullptr || mBoard->mApp == nullptr) {
         return;
     }
-    mPressedToTalk = true;
-    netplay::voice::BeginPushToTalk(mBoard->mApp);
+    // Start the live stream on press; MouseUp ends capture and flushes its tail.
+    if (!mPressedToTalk) {
+        mPressedToTalk = true;
+        netplay::voice::BeginPushToTalk(mBoard->mApp);
+    }
 }
 
 void VoiceChatWidget::MouseUp(int x, int y, int theClickCount) {
