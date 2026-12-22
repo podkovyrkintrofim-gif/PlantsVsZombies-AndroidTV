@@ -1,7 +1,6 @@
 #include "PvZ/Lawn/NetplayVoice.h"
 
 #include "PvZ/Android/Native/BridgeApp.h"
-#include "PvZ/Android/Native/AudioOutput.h"
 #include "PvZ/Android/Native/NativeApp.h"
 #include "PvZ/GlobalVariable.h"
 #include "PvZ/Lawn/Board/Board.h"
@@ -265,7 +264,6 @@ void OnNetworkEvent(const BaseEvent *event) {
     for (auto &sample : pcm) {
         sample = static_cast<int16_t>(std::clamp(static_cast<int>(sample) * 3 / 2, -32768, 32767));
     }
-    SetVoiceDuckingActive();
     EnqueuePlayback(pcm);
 }
 
