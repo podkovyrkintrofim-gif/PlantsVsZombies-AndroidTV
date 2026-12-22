@@ -98,10 +98,18 @@ final class VoiceChatAudio {
             }
             recorder.startRecording();
             short[] frame = new short[FRAME_SAMPLES];
+            int filled = 0;
             while (state.running && pttDown) {
-                int count = recorder.read(frame, 0, frame.length);
-                if (count == FRAME_SAMPLES && pttDown) {
-                    nativeOnPcmFrame(frame);
+                int count = recorder.read(frame, filled, frame.length - filled);
+                if (count > 0) {
+                    filled += count;
+                    if (filled == FRAME_SAMPLES && pttDown) {
+                        nativeOnPcmFrame(frame);
+                        frame = new short[FRAME_SAMPLES];
+                        filled = 0;
+                    }
+                } else if (count < 0) {
+                    break;
                 }
             }
         } catch (SecurityException | IllegalStateException | IllegalArgumentException ignored) {
