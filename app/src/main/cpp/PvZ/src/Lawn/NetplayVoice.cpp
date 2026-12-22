@@ -1,6 +1,7 @@
 #include "PvZ/Lawn/NetplayVoice.h"
 
 #include "PvZ/Android/Native/BridgeApp.h"
+#include "PvZ/Android/Native/AudioOutput.h"
 #include "PvZ/Android/Native/NativeApp.h"
 #include "PvZ/GlobalVariable.h"
 #include "PvZ/Lawn/Board/Board.h"
@@ -202,10 +203,7 @@ void BeginPushToTalk(LawnApp *app) {
 
 void EndPushToTalk() {
     const bool wasActive = gPushToTalkActive.exchange(false, std::memory_order_relaxed);
-    {
-        std::lock_guard lock(gVoiceQueueMutex);
-        gOutgoingVoiceFrames.clear();
-    }
+    // Keep already captured frames queued: Update() flushes them after release.
     if (wasActive) {
         RequestJavaPtt(false);
     }
@@ -223,16 +221,13 @@ VoicePreset GetPreset() {
 }
 
 void Update(LawnApp *app) {
-    if (!gPushToTalkActive.load(std::memory_order_relaxed)) {
-        return;
-    }
-    if (!CanUseVoiceChat(app)) {
+    if (gPushToTalkActive.load(std::memory_order_relaxed) && !CanUseVoiceChat(app)) {
         EndPushToTalk();
-        return;
     }
 
-    // Send at most two 20 ms frames per game update; stale frames are discarded.
-    for (int sent = 0; sent < 2; ++sent) {
+    // Drain captured 20 ms frames continuously, including the final queued
+    // frames after the user releases the talk control.
+    for (int sent = 0; sent < 4; ++sent) {
         VoicePayload payload{};
         {
             std::lock_guard lock(gVoiceQueueMutex);
@@ -266,6 +261,11 @@ void OnNetworkEvent(const BaseEvent *event) {
         pcm[i] = DecodeMuLaw(voiceEvent->mulaw[i]);
     }
     ApplyVoicePreset(pcm, voiceEvent->preset);
+    // Raise incoming voice before playback; clamp to prevent clipping.
+    for (auto &sample : pcm) {
+        sample = static_cast<int16_t>(std::clamp(static_cast<int>(sample) * 3 / 2, -32768, 32767));
+    }
+    SetVoiceDuckingActive();
     EnqueuePlayback(pcm);
 }
 
